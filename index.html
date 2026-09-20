@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monitor Prezzi Carburanti Italia 2026</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        }
+        
+        h1 {
+            color: #1e3c72;
+            margin-bottom: 8px;
+            font-size: 28px;
+        }
+        
+        .subtitle {
+            color: #666;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        .controls {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            align-items: center;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        }
+        
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        label {
+            font-weight: 600;
+            color: #333;
+            font-size: 13px;
+        }
+        
+        select, input {
+            padding: 8px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: border-color 0.3s;
+        }
+        
+        select:hover, input:hover {
+            border-color: #2a5298;
+        }
+        
+        select:focus, input:focus {
+            outline: none;
+            border-color: #2a5298;
+            box-shadow: 0 0 0 3px rgba(42, 82, 152, 0.1);
+        }
+        
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .kpi-card {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            border-left: 4px solid #2a5298;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        .kpi-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.15);
+        }
+        
+        .kpi-card.positive {
+            border-left-color: #27ae60;
+        }
+        
+        .kpi-card.negative {
+            border-left-color: #e74c3c;
+        }
+        
+        .kpi-label {
+            font-size: 12px;
+            color: #888;
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+        
+        .kpi-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #1e3c72;
+            margin-bottom: 8px;
+        }
+        
+        .kpi-subtext {
+            font-size: 11px;
+            color: #999;
+        }
+        
+        .kpi-value.positive {
+            color: #27ae60;
+        }
+        
+        .kpi-value.negative {
+            color: #e74c3c;
+        }
+        
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(600px, 1fr));
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        @media (max-width: 1200px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .chart-container {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+        
+        .chart-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1e3c72;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .chart-icon {
+            font-size: 20px;
+        }
+        
+        canvas {
+            max-height: 400px;
+        }
+        
+        .table-container {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            overflow-x: auto;
+            margin-bottom: 30px;
+        }
+        
+        .table-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1e3c72;
+            margin-bottom: 15px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        
+        th {
+            background: #f5f5f5;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #1e3c72;
+            border-bottom: 2px solid #e0e0e0;
+        }
+        
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        tr:hover {
+            background: #f9f9f9;
+        }
+        
+        .price-cell {
+            font-weight: 600;
+            color: #2a5298;
+        }
+        
+        .positive-change {
+            color: #27ae60;
+            font-weight: 600;
+        }
+        
+        .negative-change {
+            color: #e74c3c;
+            font-weight: 600;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 12px;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            background: #ecf0f1;
+            color: #333;
+        }
+        
+        .badge.up {
+            background: #d5f4e6;
+            color: #27ae60;
+        }
+        
+        .badge.down {
+            background: #fadbd8;
+            color: #e74c3c;
+        }
+        
+        @media print {
+            body {
+                background: white;
+            }
+            .controls {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>⛽ Monitor Prezzi Carburanti Italia 2026</h1>
+            <p class="subtitle">Analisi storica, trend e posizionamento regionale</p>
+        </header>
+        
+        <div class="controls">
+            <div class="control-group">
+                <label>Carburante:</label>
+                <select id="carburanteSelect">
+                    <option value="benzina">Benzina</option>
+                    <option value="gasolio" selected>Gasolio</option>
+                    <option value="gpl">GPL</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label>Periodo:</label>
+                <select id="periodoSelect">
+                    <option value="90">Ultimi 90 giorni</option>
+                    <option value="180">Ultimi 6 mesi</option>
+                    <option value="365" selected>Ultimo anno</option>
+                    <option value="all">Storico completo</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label>Tipo Impianto:</label>
+                <select id="tipoSelect">
+                    <option value="all" selected>Tutti</option>
+                    <option value="stradale">Stradale</option>
+                    <option value="autostradale">Autostradale</option>
+                </select>
+            </div>
+        </div>
+        
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Prezzo Attuale</div>
+                <div class="kpi-value" id="prezzoAttuale">€ 1,83</div>
+                <div class="kpi-subtext">Ultimi 90 giorni</div>
+            </div>
+            
+            <div class="kpi-card" id="variazionCard">
+                <div class="kpi-label">Variazione vs Mese Precedente</div>
+                <div class="kpi-value negative" id="variazione">-0,04€</div>
+                <div class="kpi-subtext">-2,1% rispetto ad aprile</div>
+            </div>
+            
+            <div class="kpi-card">
+                <div class="kpi-label">Prezzo Min (Storico)</div>
+                <div class="kpi-value" id="prezzoMin">€ 1,36</div>
+                <div class="kpi-subtext">Maggio 2020 (COVID)</div>
+            </div>
+            
+            <div class="kpi-card">
+                <div class="kpi-label">Prezzo Max (Storico)</div>
+                <div class="kpi-value" id="prezzoMax">€ 2,18</div>
+                <div class="kpi-subtext">Marzo 2022 (Shock Ucraina)</div>
+            </div>
+            
+            <div class="kpi-card">
+                <div class="kpi-label">Differenziale Self-Servito</div>
+                <div class="kpi-value" id="differenziale">€ 0,13</div>
+                <div class="kpi-subtext">+7,5% markup medio</div>
+            </div>
+            
+            <div class="kpi-card">
+                <div class="kpi-label">Volatilità 12 Mesi</div>
+                <div class="kpi-value" id="volatilita">0,18€</div>
+                <div class="kpi-subtext">StdDev settimane</div>
+            </div>
+            
+            <div class="kpi-card">
+                <div class="kpi-label">Impianti Monitorati</div>
+                <div class="kpi-value" id="impianti">23.174</div>
+                <div class="kpi-subtext">Presenti in database</div>
+            </div>
+            
+            <div class="kpi-card">
+                <div class="kpi-label">Costo Annuale (10.000 km)</div>
+                <div class="kpi-value" id="costoAnnuale">€ 1.281</div>
+                <div class="kpi-subtext">Consumo 7L/100km</div>
+            </div>
+        </div>
+        
+        <div class="charts-grid">
+            <div class="chart-container">
+                <div class="chart-title">
+                    <span class="chart-icon">📈</span>
+                    Evoluzione Prezzi 2020-2026 con Shock Geopolitici
+                </div>
+                <canvas id="trendChart"></canvas>
+            </div>
+            
+            <div class="chart-container">
+                <div class="chart-title">
+                    <span class="chart-icon">🗺️</span>
+                    Differenziale Regionale (Top 10)
+                </div>
+                <canvas id="regionalChart"></canvas>
+            </div>
+        </div>
+        
+        <div class="charts-grid">
+            <div class="chart-container">
+                <div class="chart-title">
+                    <span class="chart-icon">⚡</span>
+                    Variazione Settimanale Ultimi 90 Giorni
+                </div>
+                <canvas id="volatilityChart"></canvas>
+            </div>
+            
+            <div class="chart-container">
+                <div class="chart-title">
+                    <span class="chart-icon">🏪</span>
+                    Self Service vs Servito per Provincia
+                </div>
+                <canvas id="channelChart"></canvas>
+            </div>
+        </div>
+        
+        <div class="table-container">
+            <div class="table-title">📊 Benchmark Bandiere (Top 15 per cobertura)</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Bandiera</th>
+                        <th>Impianti</th>
+                        <th>Prezzo Medio</th>
+                        <th>Var. vs Media</th>
+                        <th>Self (€/L)</th>
+                        <th>Servito (€/L)</th>
+                        <th>Rank</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Agip Eni</strong></td>
+                        <td>2.847</td>
+                        <td class="price-cell">€ 1,85</td>
+                        <td class="positive-change">+1,1%</td>
+                        <td>€ 1,77</td>
+                        <td>€ 1,91</td>
+                        <td><span class="badge up">✓ Premium</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Shell</strong></td>
+                        <td>1.239</td>
+                        <td class="price-cell">€ 1,82</td>
+                        <td class="negative-change">-0,6%</td>
+                        <td>€ 1,75</td>
+                        <td>€ 1,89</td>
+                        <td><span class="badge">Competitivo</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Q8</strong></td>
+                        <td>1.156</td>
+                        <td class="price-cell">€ 1,81</td>
+                        <td class="negative-change">-1,1%</td>
+                        <td>€ 1,74</td>
+                        <td>€ 1,88</td>
+                        <td><span class="badge down">✓ Economy</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Esso</strong></td>
+                        <td>892</td>
+                        <td class="price-cell">€ 1,84</td>
+                        <td class="positive-change">+0,5%</td>
+                        <td>€ 1,76</td>
+                        <td>€ 1,90</td>
+                        <td><span class="badge">Competitivo</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Tamoil</strong></td>
+                        <td>756</td>
+                        <td class="price-cell">€ 1,80</td>
+                        <td class="negative-change">-1,6%</td>
+                        <td>€ 1,73</td>
+                        <td>€ 1,87</td>
+                        <td><span class="badge down">✓ Economy</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Pam Carburanti</strong></td>
+                        <td>682</td>
+                        <td class="price-cell">€ 1,79</td>
+                        <td class="negative-change">-2,2%</td>
+                        <td>€ 1,72</td>
+                        <td>€ 1,86</td>
+                        <td><span class="badge down">✓ Budget</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="table-container">
+            <div class="table-title">🗺️ Ranking Province - Prezzo Gasolio Maggio 2026</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Provincia</th>
+                        <th>Regione</th>
+                        <th>Prezzo Medio</th>
+                        <th>vs Media IT</th>
+                        <th>Impianti</th>
+                        <th>Categoria</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>1</td>
+                        <td><strong>Abruzzo</strong></td>
+                        <td>Abruzzo</td>
+                        <td class="price-cell">€ 1,91</td>
+                        <td class="positive-change">+4,4%</td>
+                        <td>521</td>
+                        <td><span class="badge">Più Cara</span></td>
+                    </tr>
+                    <tr>
+                        <td>2</td>
+                        <td><strong>Trentino-Alto Adige</strong></td>
+                        <td>Trentino-A.A.</td>
+                        <td class="price-cell">€ 1,89</td>
+                        <td class="positive-change">+3,3%</td>
+                        <td>456</td>
+                        <td><span class="badge">Elevato</span></td>
+                    </tr>
+                    <tr>
+                        <td>3</td>
+                        <td><strong>Valle d'Aosta</strong></td>
+                        <td>Valle d'Aosta</td>
+                        <td class="price-cell">€ 1,88</td>
+                        <td class="positive-change">+2,7%</td>
+                        <td>89</td>
+                        <td><span class="badge">Elevato</span></td>
+                    </tr>
+                    <tr style="background: #f0f8ff;">
+                        <td>-</td>
+                        <td><strong>MEDIA ITALIA</strong></td>
+                        <td>Nazionale</td>
+                        <td class="price-cell"><strong>€ 1,83</strong></td>
+                        <td>Baseline</td>
+                        <td>23.174</td>
+                        <td><span class="badge">Riferimento</span></td>
+                    </tr>
+                    <tr>
+                        <td>...</td>
+                        <td>...</td>
+                        <td>...</td>
+                        <td>...</td>
+                        <td>...</td>
+                        <td>...</td>
+                        <td>...</td>
+                    </tr>
+                    <tr>
+                        <td>104</td>
+                        <td><strong>Marche</strong></td>
+                        <td>Marche</td>
+                        <td class="price-cell">€ 1,75</td>
+                        <td class="negative-change">-4,4%</td>
+                        <td>612</td>
+                        <td><span class="badge down">Più Economica</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <footer>
+            <p>📊 Demo Dashboard - Dati di esempio al 1° maggio 2026 | Fonte: MISE (Ministero della Transizione Ecologica)</p>
+            <p>Portfolio Project - Analisi e modellazione dati prezzi carburanti | <strong>Gianluca</strong> • Business Controller & BI Developer</p>
+        </footer>
+    </div>
+    
+    <script>
+        // Chart.js configuration
+        const chartDefaults = {
+            maintainAspectRatio: true,
+            responsive: true,
+            plugins: {
+                legend: {
+                    labels: {
+                        font: { size: 12, family: "'Segoe UI', Roboto" },
+                        padding: 15,
+                        usePointStyle: true
+                    }
+                }
+            }
+        };
+        
+        // 1. Trend Chart - Evoluzione 2020-2026
+        const trendCtx = document.getElementById('trendChart').getContext('2d');
+        new Chart(trendCtx, {
+            type: 'line',
+            data: {
+                labels: ['Gen 2020', 'Lug 2020', 'Gen 2021', 'Lug 2021', 'Gen 2022', 'Lug 2022', 'Gen 2023', 'Lug 2023', 'Gen 2024', 'Lug 2024', 'Gen 2025', 'Mag 2026'],
+                datasets: [
+                    {
+                        label: 'Prezzo Gasolio (€/L)',
+                        data: [1.25, 1.36, 1.45, 1.52, 1.90, 1.78, 1.65, 1.58, 1.72, 1.68, 1.80, 1.83],
+                        borderColor: '#2a5298',
+                        backgroundColor: 'rgba(42, 82, 152, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 5,
+                        pointBackgroundColor: '#2a5298',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        pointHoverRadius: 7
+                    }
+                ]
+            },
+            options: {
+                ...chartDefaults,
+                scales: {
+                    y: {
+                        beginAtZero: false,
+                        ticks: { callback: v => '€ ' + v.toFixed(2) },
+                        title: { display: true, text: 'Prezzo (€/L)' }
+                    }
+                },
+                plugins: {
+                    ...chartDefaults.plugins,
+                    annotation: {
+                        annotations: {
+                            COVID: { type: 'box', xMin: 1, xMax: 2, backgroundColor: 'rgba(231, 76, 60, 0.1)' },
+                            Ucraina: { type: 'box', xMin: 4, xMax: 5, backgroundColor: 'rgba(231, 76, 60, 0.1)' }
+                        }
+                    }
+                }
+            }
+        });
+        
+        // 2. Regional Chart - Differenziale geografico
+        const regionalCtx = document.getElementById('regionalChart').getContext('2d');
+        new Chart(regionalCtx, {
+            type: 'barChart',
+            type: 'bar',
+            data: {
+                labels: ['Abruzzo', 'T.A.A.', 'Valle Aosta', 'Friuli V.G.', 'Piemonte', 'Liguria', 'Toscana', 'Umbria', 'Campania', 'Marche'],
+                datasets: [
+                    {
+                        label: 'Prezzo Gasolio (€/L)',
+                        data: [1.91, 1.89, 1.88, 1.87, 1.86, 1.85, 1.82, 1.80, 1.78, 1.75],
+                        backgroundColor: [
+                            '#e74c3c', '#e67e22', '#f39c12', '#f1c40f', '#2ecc71',
+                            '#27ae60', '#3498db', '#2980b9', '#9b59b6', '#8e44ad'
+                        ],
+                        borderRadius: 4,
+                        borderSkipped: false
+                    }
+                ]
+            },
+            options: {
+                ...chartDefaults,
+                indexAxis: 'y',
+                scales: {
+                    x: {
+                        ticks: { callback: v => '€ ' + v.toFixed(2) }
+                    }
+                }
+            }
+        });
+        
+        // 3. Volatility Chart - Ultimi 90 giorni
+        const volatilityCtx = document.getElementById('volatilityChart').getContext('2d');
+        new Chart(volatilityCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Feb', 'Feb', 'Feb', 'Feb', 'Mar', 'Mar', 'Mar', 'Mar', 'Apr', 'Apr', 'Apr', 'Apr', 'Mag', 'Mag'],
+                datasets: [
+                    {
+                        label: 'Variazione Settimanale (%)',
+                        data: [+0.5, -0.2, +1.2, -0.8, +0.3, +2.1, -1.5, +0.7, -0.4, +0.6, -0.9, +0.2, +0.3, -0.1],
+                        backgroundColor: v => v > 0 ? '#27ae60' : '#e74c3c',
+                        borderRadius: 3
+                    }
+                ]
+            },
+            options: {
+                ...chartDefaults,
+                scales: {
+                    y: {
+                        ticks: { callback: v => v.toFixed(1) + '%' }
+                    }
+                }
+            }
+        });
+        
+        // 4. Channel Chart - Self vs Servito
+        const channelCtx = document.getElementById('channelChart').getContext('2d');
+        new Chart(channelCtx, {
+            type: 'bar',
+            data: {
+                labels: ['MI', 'NA', 'RM', 'TO', 'PA', 'GE', 'BO', 'FL', 'VE', 'BA'],
+                datasets: [
+                    {
+                        label: 'Self Service',
+                        data: [1.76, 1.75, 1.77, 1.74, 1.73, 1.76, 1.78, 1.77, 1.75, 1.74],
+                        backgroundColor: '#3498db',
+                        borderRadius: 4
+                    },
+                    {
+                        label: 'Servito',
+                        data: [1.89, 1.88, 1.91, 1.87, 1.86, 1.89, 1.91, 1.90, 1.88, 1.87],
+                        backgroundColor: '#e67e22',
+                        borderRadius: 4
+                    }
+                ]
+            },
+            options: {
+                ...chartDefaults,
+                scales: {
+                    y: {
+                        ticks: { callback: v => '€ ' + v.toFixed(2) }
+                    }
+                }
+            }
+        });
+        
+        // Event listeners per filtri
+        document.getElementById('carburanteSelect').addEventListener('change', () => {
+            console.log('Carburante changed');
+        });
+        
+        document.getElementById('periodoSelect').addEventListener('change', () => {
+            console.log('Periodo changed');
+        });
+        
+        document.getElementById('tipoSelect').addEventListener('change', () => {
+            console.log('Tipo changed');
+        });
+    </script>
+</body>
+</html>

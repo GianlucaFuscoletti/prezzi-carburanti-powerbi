@@ -1,0 +1,535 @@
+// ============================================================================
+// DAX Measures Library - Prezzi Carburanti Italia
+// ============================================================================
+// Business Controller: Gianluca
+// Created: Maggio 2026
+// Purpose: Analisi volatilità prezzi, pricing competitive, regional benchmarking
+// ============================================================================
+
+// ============================================================================
+// 1. PRICE TRACKING - MEDIE E AGGREGATI
+// ============================================================================
+
+// Prezzo medio nazionale (settimanale aggregato)
+Prezzo Medio Nazionale = 
+  AVERAGEX(
+    FILTER(
+      Fact_PrezziSettimanali,
+      [Data] >= MAX(Fact_PrezziSettimanali[Data]) - 7  // Ultima settimana
+    ),
+    [PrezzoAlLitro]
+  )
+
+// Prezzo della settimana precedente
+Prezzo Settimana Precedente = 
+  CALCULATE(
+    [Prezzo Medio Nazionale],
+    FILTER(
+      ALL(Dim_Tempo),
+      Dim_Tempo[Data] = MAX(Dim_Tempo[Data]) - 7
+    )
+  )
+
+// Differenziale assoluto vs settimana precedente
+Variazione Assoluta = 
+  [Prezzo Medio Nazionale] - [Prezzo Settimana Precedente]
+
+// Variazione percentuale vs settimana precedente
+Variazione Percentuale = 
+  DIVIDE(
+    [Variazione Assoluta],
+    [Prezzo Settimana Precedente],
+    0
+  )
+
+// Prezzo minimo storico (per carburante selezionato)
+Prezzo Minimo Storico = 
+  MINX(
+    Fact_PrezziSettimanali,
+    [PrezzoAlLitro]
+  )
+
+// Prezzo massimo storico
+Prezzo Massimo Storico = 
+  MAXX(
+    Fact_PrezziSettimanali,
+    [PrezzoAlLitro]
+  )
+
+// Data del prezzo minimo (per annotazione)
+Data Min Prezzo = 
+  MINX(
+    FILTER(
+      Fact_PrezziSettimanali,
+      [PrezzoAlLitro] = [Prezzo Minimo Storico]
+    ),
+    [Data]
+  )
+
+// Data del prezzo massimo
+Data Max Prezzo = 
+  MAXX(
+    FILTER(
+      Fact_PrezziSettimanali,
+      [PrezzoAlLitro] = [Prezzo Massimo Storico]
+    ),
+    [Data]
+  )
+
+// ============================================================================
+// 2. VOLATILITÀ E TREND
+// ============================================================================
+
+// Volatilità ultimi 52 settimane (standard deviation)
+Volatilita 52 Settimane = 
+  STDEV.S(
+    FILTER(
+      Fact_PrezziSettimanali,
+      [Data] >= MAX(Fact_PrezziSettimanali[Data]) - 364  // 52 settimane
+        && [Data] <= MAX(Fact_PrezziSettimanali[Data])
+    ),
+    [PrezzoAlLitro]
+  )
+
+// Volatilità ultimi 12 mesi
+Volatilita 12 Mesi = 
+  STDEV.S(
+    FILTER(
+      Fact_PrezziSettimanali,
+      [Data] >= DATE(YEAR(MAX([Data])) - 1, MONTH(MAX([Data])), DAY(MAX([Data])))
+        && [Data] <= MAX(Fact_PrezziSettimanali[Data])
+    ),
+    [PrezzoAlLitro]
+  )
+
+// Coefficiente di variazione (CV = σ/μ) - normalizza volatilità
+Coefficiente Variazione = 
+  DIVIDE(
+    [Volatilita 52 Settimane],
+    [Prezzo Medio Nazionale],
+    0
+  )
+
+// Trend 52 settimane (Prezzo attuale vs 52w fa)
+Trend 52 Settimane = 
+  DIVIDE(
+    [Prezzo Medio Nazionale] - 
+      CALCULATE(
+        [Prezzo Medio Nazionale],
+        FILTER(ALL(Dim_Tempo), Dim_Tempo[Data] = MAX(Dim_Tempo[Data]) - 364)
+      ),
+    CALCULATE(
+      [Prezzo Medio Nazionale],
+      FILTER(ALL(Dim_Tempo), Dim_Tempo[Data] = MAX(Dim_Tempo[Data]) - 364)
+    ),
+    0
+  )
+
+// ============================================================================
+// 3. SHOCK EVENTS & CORRELATION
+// ============================================================================
+
+// Flag: Settimane post shock geopolitici (per segmentazione)
+IsPostCOVID = 
+  [Data] >= DATE(2020, 3, 1) && [Data] <= DATE(2020, 6, 30)
+
+IsInvasioneUcraina = 
+  [Data] >= DATE(2022, 2, 24) && [Data] <= DATE(2022, 5, 31)
+
+IsConflittoMedioOriente = 
+  [Data] >= DATE(2023, 10, 7) && [Data] <= DATE(2024, 6, 30)
+
+// Prezzo medio durante shock specifico (parametrizzabile via filtro)
+Prezzo Media Shock = 
+  CALCULATE(
+    [Prezzo Medio Nazionale],
+    FILTER(
+      Fact_PrezziSettimanali,
+      OR(
+        [IsPostCOVID],
+        [IsInvasioneUcraina],
+        [IsConflittoMedioOriente]
+      )
+    )
+  )
+
+// Differenza prezzo vs. baseline pre-shock
+Impact Shock = 
+  [Prezzo Media Shock] - 
+    CALCULATE(
+      [Prezzo Medio Nazionale],
+      FILTER(
+        Fact_PrezziSettimanali,
+        [Data] >= DATE(2019, 1, 1) && [Data] <= DATE(2019, 12, 31)
+      )
+    )
+
+// ============================================================================
+// 4. PRICING DIFFERENTIALS - SELF vs SERVITO
+// ============================================================================
+
+// Prezzo medio self service (da Fact_PrezziImpianto se disponibile)
+Prezzo Medio Self = 
+  AVERAGEX(
+    FILTER(
+      Fact_PrezziImpianto,
+      [Data] >= MAX(Fact_PrezziImpianto[Data]) - 90  // Ultimi 90 giorni
+    ),
+    [PrezzoSelf]
+  )
+
+// Prezzo medio con servizio
+Prezzo Medio Servito = 
+  AVERAGEX(
+    FILTER(
+      Fact_PrezziImpianto,
+      [Data] >= MAX(Fact_PrezziImpianto[Data]) - 90
+    ),
+    [PrezzoServito]
+  )
+
+// Differenziale assoluto (markup)
+Differenziale Self Servito = 
+  [Prezzo Medio Servito] - [Prezzo Medio Self]
+
+// Differenziale percentuale (elasticità prezzo)
+Markup Percent Self Servito = 
+  DIVIDE(
+    [Differenziale Self Servito],
+    [Prezzo Medio Self],
+    0
+  )
+
+// ============================================================================
+// 5. REGIONAL & PROVINCIAL ANALYSIS
+// ============================================================================
+
+// Provincia con prezzo più elevato (per selezionato carburante)
+Provincia Più Cara = 
+  TOPN(
+    1,
+    SUMMARIZE(
+      Fact_PrezziImpianto,
+      Dim_Impianti[Provincia],
+      "Prezzo_Medio", [Prezzo Medio Nazionale]
+    ),
+    [Prezzo_Medio],
+    DESC
+  )
+
+// Provincia con prezzo più economico
+Provincia Più Economica = 
+  TOPN(
+    1,
+    SUMMARIZE(
+      Fact_PrezziImpianto,
+      Dim_Impianti[Provincia],
+      "Prezzo_Medio", [Prezzo Medio Nazionale]
+    ),
+    [Prezzo_Medio],
+    ASC
+  )
+
+// Differenziale fra provincia più cara e più economica
+Spread Provinciale = 
+  MAXX(
+    SUMMARIZE(
+      Fact_PrezziImpianto,
+      Dim_Impianti[Provincia],
+      "Prezzo_Medio", [Prezzo Medio Nazionale]
+    ),
+    [Prezzo_Medio]
+  ) 
+  - 
+  MINX(
+    SUMMARIZE(
+      Fact_PrezziImpianto,
+      Dim_Impianti[Provincia],
+      "Prezzo_Medio", [Prezzo Medio Nazionale]
+    ),
+    [Prezzo_Medio]
+  )
+
+// Prezzo per regione (per facet chart)
+Prezzo Per Regione = 
+  CALCULATE(
+    [Prezzo Medio Nazionale],
+    ALLEXCEPT(Dim_Impianti, Dim_Impianti[Regione])
+  )
+
+// ============================================================================
+// 6. COMPETITIVE POSITIONING - BANDIERA
+// ============================================================================
+
+// Prezzo per bandiera (Top 10)
+Prezzo Per Bandiera = 
+  CALCULATE(
+    [Prezzo Medio Nazionale],
+    ALLEXCEPT(Dim_Impianti, Dim_Impianti[Bandiera])
+  )
+
+// Rank bandiera per prezzo (1 = più cara)
+Rank Bandiera Prezzo = 
+  RANK(
+    [Prezzo Per Bandiera],
+    SUMMARIZE(
+      Dim_Impianti,
+      Dim_Impianti[Bandiera],
+      "Prezzo", [Prezzo Per Bandiera]
+    ),
+    [Prezzo],
+    DESC
+  )
+
+// Differenziale bandiera vs media nazionale
+Differenziale Vs Media = 
+  [Prezzo Per Bandiera] - [Prezzo Medio Nazionale]
+
+// Premium o sconto della bandiera
+Percent Premium Vs Media = 
+  DIVIDE(
+    [Differenziale Vs Media],
+    [Prezzo Medio Nazionale],
+    0
+  )
+
+// ============================================================================
+// 7. INFRASTRUCTURE & AVAILABILITY
+// ============================================================================
+
+// Numero impianti totali nel filtro
+Numero Impianti = 
+  DISTINCTCOUNT(Dim_Impianti[ID_Impianto])
+
+// Numero impianti per bandiera
+Impianti Per Bandiera = 
+  CALCULATE(
+    DISTINCTCOUNT(Dim_Impianti[ID_Impianto]),
+    ALLEXCEPT(Dim_Impianti, Dim_Impianti[Bandiera])
+  )
+
+// % copertura carburante (es: % impianti che erogano GPL)
+Copertura Carburante = 
+  DIVIDE(
+    CALCULATE(
+      DISTINCTCOUNT(Fact_PrezziImpianto[ID_Impianto]),
+      ALL(Fact_PrezziImpianto[ID_Carburante])
+    ),
+    DISTINCTCOUNT(Dim_Impianti[ID_Impianto]),
+    0
+  )
+
+// Impianti autostradale vs stradale
+Impianti Autostradale = 
+  CALCULATE(
+    [Numero Impianti],
+    Dim_Impianti[TipoImpianto] = "Autostradale"
+  )
+
+Impianti Stradale = 
+  CALCULATE(
+    [Numero Impianti],
+    Dim_Impianti[TipoImpianto] = "Stradale"
+  )
+
+// ============================================================================
+// 8. FLEET ECONOMICS & COST FORECASTING
+// ============================================================================
+
+// Stima consumo auto media (L/100km)
+Consumo Medio = 7  // Costante o lookup da Dim_Carburanti
+
+// Costo stimato per km (prezzo × consumo)
+Costo Per KM = 
+  DIVIDE(
+    [Prezzo Medio Nazionale] * [Consumo Medio],
+    100,
+    0
+  )
+
+// Stima costo annuale per 10.000 km (caso d'uso gestione flotta)
+Costo Annuale 10k KM = 
+  [Prezzo Medio Nazionale] * ([Consumo Medio] / 100) * 10000
+
+// Costo annuale 100.000 km (flotta aziendale media)
+Costo Annuale 100k KM = 
+  [Costo Annuale 10k KM] * 10
+
+// Differenza di costo vs baseline 2020 (per valutare inflazione)
+Delta Costo Vs 2020 = 
+  CALCULATE(
+    [Costo Annuale 100k KM],
+    Dim_Tempo[Anno] = 2020
+  ) 
+  - 
+  [Costo Annuale 100k KM]
+
+// Break-even analysis: quanti km per ammortizzare auto hybrid/EV
+// (Esempio: auto EV costa 10k€ in più, consuma 15 kWh/100km, kWh a 0,25€)
+Breakeven KM EV = 
+  DIVIDE(
+    10000,  // Costo differenziale EV vs benzina
+    [Costo Per KM] - (15 * 0.25 / 100),  // Risparmio per km
+    0
+  )
+
+// ============================================================================
+// 9. TIME INTELLIGENCE & SEASONALITY
+// ============================================================================
+
+// Prezzo ultimi 90 giorni
+Prezzo Media Ultimi 90gg = 
+  CALCULATE(
+    [Prezzo Medio Nazionale],
+    FILTER(
+      Fact_PrezziSettimanali,
+      [Data] >= MAX(Fact_PrezziSettimanali[Data]) - 90
+    )
+  )
+
+// Prezzo ultimi 30 giorni
+Prezzo Media Ultimi 30gg = 
+  CALCULATE(
+    [Prezzo Medio Nazionale],
+    FILTER(
+      Fact_PrezziSettimanali,
+      [Data] >= MAX(Fact_PrezziSettimanali[Data]) - 30
+    )
+  )
+
+// Year-over-year (YoY): prezzo vs stesso periodo anno scorso
+Prezzo YoY = 
+  CALCULATE(
+    [Prezzo Medio Nazionale],
+    FILTER(
+      ALL(Dim_Tempo),
+      YEAR(Dim_Tempo[Data]) = YEAR(MAX(Dim_Tempo[Data])) - 1
+        && MONTH(Dim_Tempo[Data]) = MONTH(MAX(Dim_Tempo[Data]))
+        && DAY(Dim_Tempo[Data]) = DAY(MAX(Dim_Tempo[Data]))
+    )
+  )
+
+// Variazione YoY %
+YoY Percent Change = 
+  DIVIDE(
+    [Prezzo Medio Nazionale] - [Prezzo YoY],
+    [Prezzo YoY],
+    0
+  )
+
+// Stagionalità: prezzo medio per mese (aggregato 5 anni)
+Seasonality Index = 
+  DIVIDE(
+    [Prezzo Medio Nazionale],
+    CALCULATE(
+      [Prezzo Medio Nazionale],
+      ALLEXCEPT(Dim_Tempo, Dim_Tempo[Mese])
+    ),
+    1
+  )
+
+// ============================================================================
+// 10. ADVANCED - MONTE CARLO & RISK METRICS
+// ============================================================================
+
+// Percentile 95 (worst-case scenario per pricing, 1 su 20 settimane)
+Prezzo Percentile 95 = 
+  PERCENTILE.INC(
+    Fact_PrezziSettimanali[PrezzoAlLitro],
+    0.95
+  )
+
+// Percentile 5 (best-case, 1 su 20 settimane)
+Prezzo Percentile 5 = 
+  PERCENTILE.INC(
+    Fact_PrezziSettimanali[PrezzoAlLitro],
+    0.05
+  )
+
+// Value at Risk (VaR): massima perdita potenziale nel 5% dei casi
+VaR 95 = 
+  [Prezzo Percentile 95] - [Prezzo Medio Nazionale]
+
+// Conditional Value at Risk (CVaR): media della coda peggiore
+CVaR 95 = 
+  AVERAGEX(
+    FILTER(
+      Fact_PrezziSettimanali,
+      [PrezzoAlLitro] >= [Prezzo Percentile 95]
+    ),
+    [PrezzoAlLitro]
+  ) - [Prezzo Medio Nazionale]
+
+// ============================================================================
+// 11. DATA QUALITY FLAGS
+// ============================================================================
+
+// Conta settimane disponibili nel filtro
+Settimane Disponibili = 
+  DISTINCTCOUNT(Fact_PrezziSettimanali[Data])
+
+// % completezza dati (se target è 52 settimane/anno)
+Completezza Data = 
+  DIVIDE(
+    [Settimane Disponibili],
+    52,
+    0
+  )
+
+// Flag outlier (prezzo < 0.50 o > 3.00)
+Has Outlier = 
+  SUMPRODUCT(
+    (Fact_PrezziSettimanali[PrezzoAlLitro] < 0.5)
+    + (Fact_PrezziSettimanali[PrezzoAlLitro] > 3.0)
+  ) > 0
+
+// ============================================================================
+// 12. QUICK FACTS (Display per card numeriche)
+// ============================================================================
+
+// Card 1: Prezzo attuale
+Display Prezzo Attuale = 
+  FORMAT([Prezzo Medio Nazionale], "€ 0.00")
+
+// Card 2: Variazione vs settimana prima
+Display Variazione = 
+  FORMAT([Variazione Percentuale], "+0.0%;-0.0%;0.0%")
+
+// Card 3: Min/Max storico con date
+Display Min Storico = 
+  CONCATENATEX(
+    VALUES(Fact_PrezziSettimanali[PrezzoAlLitro]),
+    FORMAT([Prezzo Minimo Storico], "€ 0.00") & " (" & 
+    FORMAT([Data Min Prezzo], "mmm yyyy") & ")"
+  )
+
+// Card 4: Differenziale self-servizio
+Display Self Servizio = 
+  FORMAT([Differenziale Self Servito], "€ +0.00")
+
+// Card 5: Provincia più cara
+Display Regione Cara = 
+  CONCATENATEX(
+    [Provincia Più Cara],
+    [Provincia Più Cara]
+  )
+
+// ============================================================================
+// FINE
+// ============================================================================
+// NOTE IMPLEMENTATIVE:
+//
+// 1. Sostituire Fact_PrezziSettimanali e Fact_PrezziImpianto
+//    con nomi effettivi delle tabelle nel modello
+//
+// 2. Teste AVERAGEX, CALCULATE, FILTER con dati reali
+//    per verificare performance (non optimize prematuramente)
+//
+// 3. Aggiungere RETURN per debugging:
+//    VAR test = [Misura] RETURN test
+//
+// 4. Usare FORMAT per numeri negli KPI visibili
+//
+// 5. Documentare ogni misura con commenti quando non ovvia
+//
+// ============================================================================
