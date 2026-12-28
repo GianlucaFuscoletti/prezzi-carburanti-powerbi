@@ -1,715 +1,86 @@
 <!DOCTYPE html>
-<html lang="it">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Monitor Prezzi Carburanti Italia 2026</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js"></script>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
-            min-height: 100vh;
-            padding: 20px;
-            color: #333;
-        }
-        
-        .container {
-            max-width: 1400px;
-            margin: 0 auto;
-        }
-        
-        header {
-            background: rgba(255, 255, 255, 0.95);
-            padding: 30px;
-            border-radius: 12px;
-            margin-bottom: 30px;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
-        }
-        
-        h1 {
-            color: #1e3c72;
-            margin-bottom: 8px;
-            font-size: 28px;
-        }
-        
-        .subtitle {
-            color: #666;
-            font-size: 14px;
-            font-weight: 500;
-        }
-        
-        .controls {
-            background: rgba(255, 255, 255, 0.95);
-            padding: 20px;
-            border-radius: 12px;
-            margin-bottom: 30px;
-            display: flex;
-            gap: 20px;
-            flex-wrap: wrap;
-            align-items: center;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
-        }
-        
-        .control-group {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        
-        label {
-            font-weight: 600;
-            color: #333;
-            font-size: 13px;
-        }
-        
-        select, input {
-            padding: 8px 12px;
-            border: 2px solid #e0e0e0;
-            border-radius: 6px;
-            font-size: 13px;
-            cursor: pointer;
-            transition: border-color 0.3s;
-        }
-        
-        select:hover, input:hover {
-            border-color: #2a5298;
-        }
-        
-        select:focus, input:focus {
-            outline: none;
-            border-color: #2a5298;
-            box-shadow: 0 0 0 3px rgba(42, 82, 152, 0.1);
-        }
-        
-        .kpi-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 20px;
-            margin-bottom: 30px;
-        }
-        
-        .kpi-card {
-            background: rgba(255, 255, 255, 0.95);
-            padding: 25px;
-            border-radius: 12px;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
-            border-left: 4px solid #2a5298;
-            transition: transform 0.3s, box-shadow 0.3s;
-        }
-        
-        .kpi-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.15);
-        }
-        
-        .kpi-card.positive {
-            border-left-color: #27ae60;
-        }
-        
-        .kpi-card.negative {
-            border-left-color: #e74c3c;
-        }
-        
-        .kpi-label {
-            font-size: 12px;
-            color: #888;
-            text-transform: uppercase;
-            font-weight: 600;
-            letter-spacing: 0.5px;
-            margin-bottom: 8px;
-        }
-        
-        .kpi-value {
-            font-size: 32px;
-            font-weight: 700;
-            color: #1e3c72;
-            margin-bottom: 8px;
-        }
-        
-        .kpi-subtext {
-            font-size: 11px;
-            color: #999;
-        }
-        
-        .kpi-value.positive {
-            color: #27ae60;
-        }
-        
-        .kpi-value.negative {
-            color: #e74c3c;
-        }
-        
-        .charts-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(600px, 1fr));
-            gap: 30px;
-            margin-bottom: 30px;
-        }
-        
-        @media (max-width: 1200px) {
-            .charts-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-        
-        .chart-container {
-            background: rgba(255, 255, 255, 0.95);
-            padding: 25px;
-            border-radius: 12px;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
-            position: relative;
-        }
-        
-        .chart-title {
-            font-size: 16px;
-            font-weight: 600;
-            color: #1e3c72;
-            margin-bottom: 15px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        
-        .chart-icon {
-            font-size: 20px;
-        }
-        
-        canvas {
-            max-height: 400px;
-        }
-        
-        .table-container {
-            background: rgba(255, 255, 255, 0.95);
-            padding: 25px;
-            border-radius: 12px;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
-            overflow-x: auto;
-            margin-bottom: 30px;
-        }
-        
-        .table-title {
-            font-size: 16px;
-            font-weight: 600;
-            color: #1e3c72;
-            margin-bottom: 15px;
-        }
-        
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 13px;
-        }
-        
-        th {
-            background: #f5f5f5;
-            padding: 12px;
-            text-align: left;
-            font-weight: 600;
-            color: #1e3c72;
-            border-bottom: 2px solid #e0e0e0;
-        }
-        
-        td {
-            padding: 12px;
-            border-bottom: 1px solid #e0e0e0;
-        }
-        
-        tr:hover {
-            background: #f9f9f9;
-        }
-        
-        .price-cell {
-            font-weight: 600;
-            color: #2a5298;
-        }
-        
-        .positive-change {
-            color: #27ae60;
-            font-weight: 600;
-        }
-        
-        .negative-change {
-            color: #e74c3c;
-            font-weight: 600;
-        }
-        
-        footer {
-            text-align: center;
-            padding: 20px;
-            color: rgba(255, 255, 255, 0.8);
-            font-size: 12px;
-        }
-        
-        .badge {
-            display: inline-block;
-            padding: 4px 8px;
-            border-radius: 4px;
-            font-size: 11px;
-            font-weight: 600;
-            background: #ecf0f1;
-            color: #333;
-        }
-        
-        .badge.up {
-            background: #d5f4e6;
-            color: #27ae60;
-        }
-        
-        .badge.down {
-            background: #fadbd8;
-            color: #e74c3c;
-        }
-        
-        @media print {
-            body {
-                background: white;
-            }
-            .controls {
-                display: none;
-            }
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <header>
-            <h1>⛽ Monitor Prezzi Carburanti Italia 2026</h1>
-            <p class="subtitle">Analisi storica, trend e posizionamento regionale</p>
-        </header>
-        
-        <div class="controls">
-            <div class="control-group">
-                <label>Carburante:</label>
-                <select id="carburanteSelect">
-                    <option value="benzina">Benzina</option>
-                    <option value="gasolio" selected>Gasolio</option>
-                    <option value="gpl">GPL</option>
-                </select>
-            </div>
-            <div class="control-group">
-                <label>Periodo:</label>
-                <select id="periodoSelect">
-                    <option value="90">Ultimi 90 giorni</option>
-                    <option value="180">Ultimi 6 mesi</option>
-                    <option value="365" selected>Ultimo anno</option>
-                    <option value="all">Storico completo</option>
-                </select>
-            </div>
-            <div class="control-group">
-                <label>Tipo Impianto:</label>
-                <select id="tipoSelect">
-                    <option value="all" selected>Tutti</option>
-                    <option value="stradale">Stradale</option>
-                    <option value="autostradale">Autostradale</option>
-                </select>
-            </div>
-        </div>
-        
-        <div class="kpi-grid">
-            <div class="kpi-card">
-                <div class="kpi-label">Prezzo Attuale</div>
-                <div class="kpi-value" id="prezzoAttuale">€ 1,83</div>
-                <div class="kpi-subtext">Ultimi 90 giorni</div>
-            </div>
-            
-            <div class="kpi-card" id="variazionCard">
-                <div class="kpi-label">Variazione vs Mese Precedente</div>
-                <div class="kpi-value negative" id="variazione">-0,04€</div>
-                <div class="kpi-subtext">-2,1% rispetto ad aprile</div>
-            </div>
-            
-            <div class="kpi-card">
-                <div class="kpi-label">Prezzo Min (Storico)</div>
-                <div class="kpi-value" id="prezzoMin">€ 1,36</div>
-                <div class="kpi-subtext">Maggio 2020 (COVID)</div>
-            </div>
-            
-            <div class="kpi-card">
-                <div class="kpi-label">Prezzo Max (Storico)</div>
-                <div class="kpi-value" id="prezzoMax">€ 2,18</div>
-                <div class="kpi-subtext">Marzo 2022 (Shock Ucraina)</div>
-            </div>
-            
-            <div class="kpi-card">
-                <div class="kpi-label">Differenziale Self-Servito</div>
-                <div class="kpi-value" id="differenziale">€ 0,13</div>
-                <div class="kpi-subtext">+7,5% markup medio</div>
-            </div>
-            
-            <div class="kpi-card">
-                <div class="kpi-label">Volatilità 12 Mesi</div>
-                <div class="kpi-value" id="volatilita">0,18€</div>
-                <div class="kpi-subtext">StdDev settimane</div>
-            </div>
-            
-            <div class="kpi-card">
-                <div class="kpi-label">Impianti Monitorati</div>
-                <div class="kpi-value" id="impianti">23.174</div>
-                <div class="kpi-subtext">Presenti in database</div>
-            </div>
-            
-            <div class="kpi-card">
-                <div class="kpi-label">Costo Annuale (10.000 km)</div>
-                <div class="kpi-value" id="costoAnnuale">€ 1.281</div>
-                <div class="kpi-subtext">Consumo 7L/100km</div>
-            </div>
-        </div>
-        
-        <div class="charts-grid">
-            <div class="chart-container">
-                <div class="chart-title">
-                    <span class="chart-icon">📈</span>
-                    Evoluzione Prezzi 2020-2026 con Shock Geopolitici
-                </div>
-                <canvas id="trendChart"></canvas>
-            </div>
-            
-            <div class="chart-container">
-                <div class="chart-title">
-                    <span class="chart-icon">🗺️</span>
-                    Differenziale Regionale (Top 10)
-                </div>
-                <canvas id="regionalChart"></canvas>
-            </div>
-        </div>
-        
-        <div class="charts-grid">
-            <div class="chart-container">
-                <div class="chart-title">
-                    <span class="chart-icon">⚡</span>
-                    Variazione Settimanale Ultimi 90 Giorni
-                </div>
-                <canvas id="volatilityChart"></canvas>
-            </div>
-            
-            <div class="chart-container">
-                <div class="chart-title">
-                    <span class="chart-icon">🏪</span>
-                    Self Service vs Servito per Provincia
-                </div>
-                <canvas id="channelChart"></canvas>
-            </div>
-        </div>
-        
-        <div class="table-container">
-            <div class="table-title">📊 Benchmark Bandiere (Top 15 per cobertura)</div>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Bandiera</th>
-                        <th>Impianti</th>
-                        <th>Prezzo Medio</th>
-                        <th>Var. vs Media</th>
-                        <th>Self (€/L)</th>
-                        <th>Servito (€/L)</th>
-                        <th>Rank</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td><strong>Agip Eni</strong></td>
-                        <td>2.847</td>
-                        <td class="price-cell">€ 1,85</td>
-                        <td class="positive-change">+1,1%</td>
-                        <td>€ 1,77</td>
-                        <td>€ 1,91</td>
-                        <td><span class="badge up">✓ Premium</span></td>
-                    </tr>
-                    <tr>
-                        <td><strong>Shell</strong></td>
-                        <td>1.239</td>
-                        <td class="price-cell">€ 1,82</td>
-                        <td class="negative-change">-0,6%</td>
-                        <td>€ 1,75</td>
-                        <td>€ 1,89</td>
-                        <td><span class="badge">Competitivo</span></td>
-                    </tr>
-                    <tr>
-                        <td><strong>Q8</strong></td>
-                        <td>1.156</td>
-                        <td class="price-cell">€ 1,81</td>
-                        <td class="negative-change">-1,1%</td>
-                        <td>€ 1,74</td>
-                        <td>€ 1,88</td>
-                        <td><span class="badge down">✓ Economy</span></td>
-                    </tr>
-                    <tr>
-                        <td><strong>Esso</strong></td>
-                        <td>892</td>
-                        <td class="price-cell">€ 1,84</td>
-                        <td class="positive-change">+0,5%</td>
-                        <td>€ 1,76</td>
-                        <td>€ 1,90</td>
-                        <td><span class="badge">Competitivo</span></td>
-                    </tr>
-                    <tr>
-                        <td><strong>Tamoil</strong></td>
-                        <td>756</td>
-                        <td class="price-cell">€ 1,80</td>
-                        <td class="negative-change">-1,6%</td>
-                        <td>€ 1,73</td>
-                        <td>€ 1,87</td>
-                        <td><span class="badge down">✓ Economy</span></td>
-                    </tr>
-                    <tr>
-                        <td><strong>Pam Carburanti</strong></td>
-                        <td>682</td>
-                        <td class="price-cell">€ 1,79</td>
-                        <td class="negative-change">-2,2%</td>
-                        <td>€ 1,72</td>
-                        <td>€ 1,86</td>
-                        <td><span class="badge down">✓ Budget</span></td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-        
-        <div class="table-container">
-            <div class="table-title">🗺️ Ranking Province - Prezzo Gasolio Maggio 2026</div>
-            <table>
-                <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>Provincia</th>
-                        <th>Regione</th>
-                        <th>Prezzo Medio</th>
-                        <th>vs Media IT</th>
-                        <th>Impianti</th>
-                        <th>Categoria</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>1</td>
-                        <td><strong>Abruzzo</strong></td>
-                        <td>Abruzzo</td>
-                        <td class="price-cell">€ 1,91</td>
-                        <td class="positive-change">+4,4%</td>
-                        <td>521</td>
-                        <td><span class="badge">Più Cara</span></td>
-                    </tr>
-                    <tr>
-                        <td>2</td>
-                        <td><strong>Trentino-Alto Adige</strong></td>
-                        <td>Trentino-A.A.</td>
-                        <td class="price-cell">€ 1,89</td>
-                        <td class="positive-change">+3,3%</td>
-                        <td>456</td>
-                        <td><span class="badge">Elevato</span></td>
-                    </tr>
-                    <tr>
-                        <td>3</td>
-                        <td><strong>Valle d'Aosta</strong></td>
-                        <td>Valle d'Aosta</td>
-                        <td class="price-cell">€ 1,88</td>
-                        <td class="positive-change">+2,7%</td>
-                        <td>89</td>
-                        <td><span class="badge">Elevato</span></td>
-                    </tr>
-                    <tr style="background: #f0f8ff;">
-                        <td>-</td>
-                        <td><strong>MEDIA ITALIA</strong></td>
-                        <td>Nazionale</td>
-                        <td class="price-cell"><strong>€ 1,83</strong></td>
-                        <td>Baseline</td>
-                        <td>23.174</td>
-                        <td><span class="badge">Riferimento</span></td>
-                    </tr>
-                    <tr>
-                        <td>...</td>
-                        <td>...</td>
-                        <td>...</td>
-                        <td>...</td>
-                        <td>...</td>
-                        <td>...</td>
-                        <td>...</td>
-                    </tr>
-                    <tr>
-                        <td>104</td>
-                        <td><strong>Marche</strong></td>
-                        <td>Marche</td>
-                        <td class="price-cell">€ 1,75</td>
-                        <td class="negative-change">-4,4%</td>
-                        <td>612</td>
-                        <td><span class="badge down">Più Economica</span></td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-        
-        <footer>
-            <p>📊 Demo Dashboard - Dati di esempio al 1° maggio 2026 | Fonte: MISE (Ministero della Transizione Ecologica)</p>
-            <p>Portfolio Project - Analisi e modellazione dati prezzi carburanti | <strong>Gianluca</strong> • Business Controller & BI Developer</p>
-        </footer>
-    </div>
-    
-    <script>
-        // Chart.js configuration
-        const chartDefaults = {
-            maintainAspectRatio: true,
-            responsive: true,
-            plugins: {
-                legend: {
-                    labels: {
-                        font: { size: 12, family: "'Segoe UI', Roboto" },
-                        padding: 15,
-                        usePointStyle: true
-                    }
-                }
-            }
-        };
-        
-        // 1. Trend Chart - Evoluzione 2020-2026
-        const trendCtx = document.getElementById('trendChart').getContext('2d');
-        new Chart(trendCtx, {
-            type: 'line',
-            data: {
-                labels: ['Gen 2020', 'Lug 2020', 'Gen 2021', 'Lug 2021', 'Gen 2022', 'Lug 2022', 'Gen 2023', 'Lug 2023', 'Gen 2024', 'Lug 2024', 'Gen 2025', 'Mag 2026'],
-                datasets: [
-                    {
-                        label: 'Prezzo Gasolio (€/L)',
-                        data: [1.25, 1.36, 1.45, 1.52, 1.90, 1.78, 1.65, 1.58, 1.72, 1.68, 1.80, 1.83],
-                        borderColor: '#2a5298',
-                        backgroundColor: 'rgba(42, 82, 152, 0.1)',
-                        borderWidth: 3,
-                        fill: true,
-                        tension: 0.4,
-                        pointRadius: 5,
-                        pointBackgroundColor: '#2a5298',
-                        pointBorderColor: '#fff',
-                        pointBorderWidth: 2,
-                        pointHoverRadius: 7
-                    }
-                ]
-            },
-            options: {
-                ...chartDefaults,
-                scales: {
-                    y: {
-                        beginAtZero: false,
-                        ticks: { callback: v => '€ ' + v.toFixed(2) },
-                        title: { display: true, text: 'Prezzo (€/L)' }
-                    }
-                },
-                plugins: {
-                    ...chartDefaults.plugins,
-                    annotation: {
-                        annotations: {
-                            COVID: { type: 'box', xMin: 1, xMax: 2, backgroundColor: 'rgba(231, 76, 60, 0.1)' },
-                            Ucraina: { type: 'box', xMin: 4, xMax: 5, backgroundColor: 'rgba(231, 76, 60, 0.1)' }
-                        }
-                    }
-                }
-            }
-        });
-        
-        // 2. Regional Chart - Differenziale geografico
-        const regionalCtx = document.getElementById('regionalChart').getContext('2d');
-        new Chart(regionalCtx, {
-            type: 'barChart',
-            type: 'bar',
-            data: {
-                labels: ['Abruzzo', 'T.A.A.', 'Valle Aosta', 'Friuli V.G.', 'Piemonte', 'Liguria', 'Toscana', 'Umbria', 'Campania', 'Marche'],
-                datasets: [
-                    {
-                        label: 'Prezzo Gasolio (€/L)',
-                        data: [1.91, 1.89, 1.88, 1.87, 1.86, 1.85, 1.82, 1.80, 1.78, 1.75],
-                        backgroundColor: [
-                            '#e74c3c', '#e67e22', '#f39c12', '#f1c40f', '#2ecc71',
-                            '#27ae60', '#3498db', '#2980b9', '#9b59b6', '#8e44ad'
-                        ],
-                        borderRadius: 4,
-                        borderSkipped: false
-                    }
-                ]
-            },
-            options: {
-                ...chartDefaults,
-                indexAxis: 'y',
-                scales: {
-                    x: {
-                        ticks: { callback: v => '€ ' + v.toFixed(2) }
-                    }
-                }
-            }
-        });
-        
-        // 3. Volatility Chart - Ultimi 90 giorni
-        const volatilityCtx = document.getElementById('volatilityChart').getContext('2d');
-        new Chart(volatilityCtx, {
-            type: 'bar',
-            data: {
-                labels: ['Feb', 'Feb', 'Feb', 'Feb', 'Mar', 'Mar', 'Mar', 'Mar', 'Apr', 'Apr', 'Apr', 'Apr', 'Mag', 'Mag'],
-                datasets: [
-                    {
-                        label: 'Variazione Settimanale (%)',
-                        data: [+0.5, -0.2, +1.2, -0.8, +0.3, +2.1, -1.5, +0.7, -0.4, +0.6, -0.9, +0.2, +0.3, -0.1],
-                        backgroundColor: v => v > 0 ? '#27ae60' : '#e74c3c',
-                        borderRadius: 3
-                    }
-                ]
-            },
-            options: {
-                ...chartDefaults,
-                scales: {
-                    y: {
-                        ticks: { callback: v => v.toFixed(1) + '%' }
-                    }
-                }
-            }
-        });
-        
-        // 4. Channel Chart - Self vs Servito
-        const channelCtx = document.getElementById('channelChart').getContext('2d');
-        new Chart(channelCtx, {
-            type: 'bar',
-            data: {
-                labels: ['MI', 'NA', 'RM', 'TO', 'PA', 'GE', 'BO', 'FL', 'VE', 'BA'],
-                datasets: [
-                    {
-                        label: 'Self Service',
-                        data: [1.76, 1.75, 1.77, 1.74, 1.73, 1.76, 1.78, 1.77, 1.75, 1.74],
-                        backgroundColor: '#3498db',
-                        borderRadius: 4
-                    },
-                    {
-                        label: 'Servito',
-                        data: [1.89, 1.88, 1.91, 1.87, 1.86, 1.89, 1.91, 1.90, 1.88, 1.87],
-                        backgroundColor: '#e67e22',
-                        borderRadius: 4
-                    }
-                ]
-            },
-            options: {
-                ...chartDefaults,
-                scales: {
-                    y: {
-                        ticks: { callback: v => '€ ' + v.toFixed(2) }
-                    }
-                }
-            }
-        });
-        
-        // Event listeners per filtri
-        document.getElementById('carburanteSelect').addEventListener('change', () => {
-            console.log('Carburante changed');
-        });
-        
-        document.getElementById('periodoSelect').addEventListener('change', () => {
-            console.log('Periodo changed');
-        });
-        
-        document.getElementById('tipoSelect').addEventListener('change', () => {
-            console.log('Tipo changed');
-        });
-    </script>
-</body>
-</html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prezzi dei carburanti in Italia 2018-2026 | Gianluca Fuscoletti</title>
+<meta name="description" content="Analisi dei prezzi dei carburanti su open data MIMIT: storico, scomposizione tra prezzo industriale, accise e IVA, confronto per regione e bandiera.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Prezzi dei carburanti in Italia 2018-2026">
+<meta property="og:description" content="Storico, scomposizione del prezzo e confronto per regione e bandiera su open data MIMIT.">
+<meta property="og:url" content="https://gianlucafuscoletti.github.io/prezzi-carburanti-powerbi/">
+<meta property="og:image" content="https://gianlucafuscoletti.github.io/prezzi-carburanti-powerbi/anteprima.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="627">
+<style>
+:root{color-scheme:light;--bg:#f5f6f7;--s:#fff;--t:#191919;--t2:#5c5f64;--line:#e2e4e7;--b:#257de0;--o:#f47230;--r:#dc3c3d;--n:#8a9099}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:16px/1.5 "Segoe UI",Inter,system-ui,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:36px 20px 48px}
+h1{font-size:32px;line-height:1.2;margin:0 0 8px}h2{font-size:20px;line-height:1.3;margin:0 0 4px}p{margin:0 0 12px}
+.sub{color:var(--t2);max-width:68ch}.card{background:var(--s);border:1px solid var(--line);border-radius:8px;padding:22px;margin-top:18px}
+.f{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:end;margin:18px 0 0}.card .f{margin:12px 0 10px}
+label{font-size:14px;color:var(--t2);display:grid;gap:4px}select{font:inherit;font-size:16px;color:var(--t);padding:7px 10px;border:1px solid #b9bec5;border-radius:6px;background:#fff}
+select:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.k{display:grid;grid-template-columns:repeat(4,1fr);gap:0;padding:0}.k div{padding:18px 22px;border-left:1px solid var(--line)}.k div:first-child{border:0}
+.k span{display:block;color:var(--t2);font-size:14px}.k b{display:block;font-size:28px;line-height:1.3;font-weight:600}
+svg{display:block;width:100%;height:auto;overflow:visible}svg text{font-size:13px;fill:var(--t2)}svg .v{fill:var(--t);font-weight:600}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}th{font-size:14px;color:var(--t2);font-weight:600}th:first-child,td:first-child{text-align:left}
+#tip{position:fixed;pointer-events:none;background:#191919;color:#fff;font-size:14px;padding:7px 10px;border-radius:6px;display:none;z-index:9;max-width:260px}
+.note{font-size:14px;color:var(--t2);margin:10px 0 0}ul{margin:8px 0 0;padding-left:20px}li{margin-bottom:8px}a{color:#1b64be}summary{cursor:pointer;color:#1b64be;font-size:14px;margin-top:10px}footer{margin-top:24px;font-size:14px;color:var(--t2)}
+@media(max-width:760px){h1{font-size:26px}.k{grid-template-columns:1fr 1fr}.k div{border:0;padding:14px 18px}.card{padding:16px}.scroll{overflow-x:auto}.scroll svg{min-width:640px}}
+</style></head><body><main>
+<h1>Prezzi dei carburanti in Italia, 2018-2026</h1>
+<p class="sub">Quanto è cambiato il prezzo alla pompa, quale componente lo ha mosso e dove si paga di più. Dati aperti MIMIT, serie nazionale aggiornata al 27 aprile 2026.</p>
+<div class="f"><label>Carburante<select id="fuel"><option>Gasolio</option><option>Benzina</option><option>GPL</option></select></label></div>
+<section class="card k" id="kpi" aria-live="polite"></section>
+<section class="card"><h2 id="t1"></h2><p class="sub">Media nazionale settimanale, €/litro.</p>
+<div class="f"><label>Periodo<select id="per"><option value="0">2018-2026</option><option value="104">Ultimi 2 anni</option><option value="26">Ultimi 6 mesi</option></select></label></div>
+<div class="scroll"><svg id="line" viewBox="0 0 1000 380" role="img"></svg></div><p class="note" id="axn">L'asse verticale non parte da zero.</p></section>
+<section class="card"><h2 id="t2"></h2><p class="sub">Dal 23 febbraio 2026, ultima rilevazione prima dell'attacco all'Iran e del blocco di Hormuz (28 febbraio). Prezzo industriale = prodotto, distribuzione e margini, al netto delle imposte.</p>
+<div class="f"><label>Fino al<select id="end"></select></label></div>
+<div class="scroll"><svg id="wf" viewBox="0 0 1000 330" role="img"></svg></div><p class="note" id="wfn"></p></section>
+<section class="card"><h2 id="t3"></h2><p class="sub">Scostamento dalla media nazionale, centesimi/litro. Prezzi comunicati dai distributori nel primo trimestre 2026.</p>
+<div class="f"><label>Mese<select id="mon"><option value="3">Marzo 2026</option><option value="2">Febbraio 2026</option><option value="1">Gennaio 2026</option></select></label>
+<label>Rete<select id="tipo"><option value="0">Stradale</option><option value="1">Autostradale</option><option value="a">Tutta</option></select></label>
+<label>Modalità<select id="self"><option value="1">Self service</option><option value="0">Servito</option></select></label></div>
+<div class="scroll"><svg id="reg" role="img"></svg></div><p class="note" id="regn"></p></section>
+<section class="card"><h2>Prezzi per bandiera</h2><p class="sub">Le prime 12 per numero di impianti, con gli stessi filtri di mese e rete. €/litro.</p><div class="tb"><table id="ban"></table></div></section>
+<section class="card"><h2>Controlli sui dati</h2><ul>
+<li><b>Un solo prezzo sbagliato cambiava la classifica.</b> Un impianto in provincia di Teramo risultava a 1.820 €/litro (probabile virgola mancante). Da solo bastava a rendere l'Abruzzo la regione più cara per la benzina self di marzo. Senza quel valore è tra le più economiche.</li>
+<li><b>Due medie settimanali del gasolio erano incoerenti.</b> Il 2 settembre 2019 e il 12 ottobre 2020 nel dataset risulta 1,00 €, ma le componenti sommano 1,46 € e 1,27 €. Qui è usata la somma.</li>
+<li><b>Comunicazioni ripetute.</b> I file giornalieri ripropongono lo stesso prezzo finché non cambia: circa il 40% delle righe usate era duplicato ed è stato eliminato.</li>
+<li><b>Limiti.</b> Le medie per regione e bandiera sono medie semplici dei prezzi comunicati, non pesate sui litri venduti. Sono compresi solo i carburanti standard, non quelli premium. La serie settimanale è arrotondata al centesimo.</li></ul></section>
+<footer>Gianluca Fuscoletti, controllo di gestione e business intelligence. <a href="https://www.linkedin.com/in/gianluca-fuscoletti-34092051/">LinkedIn</a> · <a href="https://github.com/GianlucaFuscoletti/prezzi-carburanti-powerbi">Modello dati e misure DAX su GitHub</a><br>Fonte: Ministero delle Imprese e del Made in Italy, open data sui prezzi dei carburanti. Elaborazione propria.</footer>
+</main><div id="tip"></div>
+<script>
+const D={"hist":{"Benzina":{"d":["2018-01-01","2018-01-08","2018-01-15","2018-01-22","2018-01-29","2018-02-05","2018-02-12","2018-02-19","2018-02-26","2018-03-05","2018-03-19","2018-03-26","2018-04-02","2018-04-09","2018-04-16","2018-04-23","2018-04-30","2018-05-07","2018-05-14","2018-05-21","2018-05-28","2018-06-04","2018-06-11","2018-06-18","2018-06-25","2018-07-02","2018-07-09","2018-07-16","2018-07-23","2018-07-30","2018-08-06","2018-08-13","2018-08-20","2018-08-27","2018-09-03","2018-09-10","2018-09-17","2018-09-24","2018-10-01","2018-10-08","2018-10-15","2018-10-22","2018-10-29","2018-11-05","2018-11-12","2018-11-19","2018-11-26","2018-12-03","2018-12-10","2018-12-17","2019-01-07","2019-01-14","2019-01-21","2019-01-28","2019-02-04","2019-02-11","2019-02-18","2019-02-25","2019-03-04","2019-03-11","2019-03-18","2019-03-25","2019-04-01","2019-04-08","2019-04-15","2019-04-22","2019-04-29","2019-05-06","2019-05-13","2019-05-20","2019-05-27","2019-06-03","2019-06-10","2019-06-17","2019-06-24","2019-07-01","2019-07-08","2019-07-15","2019-07-22","2019-07-29","2019-08-05","2019-08-12","2019-08-19","2019-08-26","2019-09-02","2019-09-09","2019-09-16","2019-09-23","2019-09-30","2019-10-07","2019-10-14","2019-10-21","2019-10-28","2019-11-04","2019-11-11","2019-11-18","2019-11-25","2019-12-02","2019-12-09","2019-12-16","2020-01-06","2020-01-13","2020-01-20","2020-01-27","2020-02-03","2020-02-10","2020-02-17","2020-02-24","2020-03-02","2020-03-09","2020-03-16","2020-03-23","2020-03-30","2020-04-06","2020-04-13","2020-04-20","2020-04-27","2020-05-04","2020-05-11","2020-05-18","2020-05-25","2020-06-01","2020-06-08","2020-06-15","2020-06-22","2020-06-29","2020-07-06","2020-07-13","2020-07-20","2020-07-27","2020-08-03","2020-08-10","2020-08-17","2020-08-24","2020-08-31","2020-09-07","2020-09-14","2020-09-21","2020-09-28","2020-10-05","2020-10-12","2020-10-19","2020-10-26","2020-11-02","2020-11-09","2020-11-16","2020-11-23","2020-11-30","2020-12-07","2020-12-14","2020-12-21","2020-12-28","2021-01-04","2021-01-11","2021-01-18","2021-01-25","2021-02-01","2021-02-08","2021-02-15","2021-02-22","2021-03-01","2021-03-08","2021-03-15","2021-03-22","2021-03-29","2021-04-05","2021-04-12","2021-04-19","2021-04-26","2021-05-03","2021-05-10","2021-05-17","2021-05-24","2021-05-31","2021-06-07","2021-06-14","2021-06-21","2021-06-28","2021-07-05","2021-07-12","2021-07-19","2021-07-26","2021-08-02","2021-08-09","2021-08-16","2021-08-23","2021-08-30","2021-09-06","2021-09-13","2021-09-20","2021-09-27","2021-10-04","2021-10-11","2021-10-18","2021-10-25","2021-11-01","2021-11-08","2021-11-15","2021-11-22","2021-11-29","2021-12-06","2021-12-13","2021-12-20","2021-12-27","2022-01-03","2022-01-10","2022-01-17","2022-01-24","2022-01-31","2022-02-07","2022-02-14","2022-02-21","2022-02-28","2022-03-07","2022-03-14","2022-03-21","2022-03-28","2022-04-04","2022-04-11","2022-04-18","2022-04-25","2022-05-02","2022-05-09","2022-05-16","2022-05-23","2022-05-30","2022-06-06","2022-06-13","2022-06-20","2022-06-27","2022-07-04","2022-07-11","2022-07-18","2022-07-25","2022-08-01","2022-08-08","2022-08-15","2022-08-22","2022-08-29","2022-09-05","2022-09-12","2022-09-19","2022-09-26","2022-10-03","2022-10-10","2022-10-17","2022-10-24","2022-10-31","2022-11-07","2022-11-14","2022-11-21","2022-11-28","2022-12-05","2022-12-12","2022-12-19","2022-12-26","2023-01-01","2023-01-09","2023-01-16","2023-01-23","2023-01-30","2023-02-06","2023-02-13","2023-02-20","2023-02-27","2023-03-06","2023-03-13","2023-03-20","2023-03-27","2023-04-03","2023-04-10","2023-04-17","2023-04-24","2023-05-01","2023-05-08","2023-05-15","2023-05-22","2023-05-29","2023-06-05","2023-06-12","2023-06-19","2023-06-26","2023-07-03","2023-07-10","2023-07-17","2023-07-24","2023-07-31","2023-08-07","2023-08-14","2023-08-21","2023-08-28","2023-09-04","2023-09-11","2023-09-18","2023-09-25","2023-10-02","2023-10-09","2023-10-16","2023-10-23","2023-10-30","2023-11-06","2023-11-13","2023-11-20","2023-11-27","2023-12-04","2023-12-11","2023-12-18","2023-12-25","2024-01-01","2024-01-08","2024-01-15","2024-01-22","2024-01-29","2024-02-05","2024-02-12","2024-02-19","2024-02-26","2024-03-04","2024-03-11","2024-03-18","2024-03-25","2024-04-01","2024-04-08","2024-04-15","2024-04-22","2024-04-29","2024-05-06","2024-05-13","2024-05-20","2024-05-27","2024-06-03","2024-06-10","2024-06-17","2024-06-24","2024-07-01","2024-07-08","2024-07-15","2024-07-22","2024-07-29","2024-08-05","2024-08-12","2024-08-19","2024-08-26","2024-09-02","2024-09-09","2024-09-16","2024-09-23","2024-09-30","2024-10-07","2024-10-14","2024-10-21","2024-10-28","2024-11-04","2024-11-11","2024-11-18","2024-11-25","2024-12-02","2024-12-09","2024-12-16","2024-12-23","2024-12-30","2025-01-06","2025-01-13","2025-01-20","2025-01-27","2025-02-03","2025-02-10","2025-02-17","2025-02-24","2025-03-03","2025-03-10","2025-03-17","2025-03-24","2025-03-31","2025-04-07","2025-04-14","2025-04-21","2025-04-28","2025-05-05","2025-05-12","2025-05-19","2025-05-26","2025-06-02","2025-06-09","2025-06-16","2025-06-23","2025-06-30","2025-07-07","2025-07-14","2025-07-21","2025-07-28","2025-08-04","2025-08-11","2025-08-18","2025-08-25","2025-09-01","2025-09-08","2025-09-15","2025-09-22","2025-09-29","2025-10-06","2025-10-13","2025-10-20","2025-10-27","2025-11-03","2025-11-10","2025-11-17","2025-11-24","2025-12-01","2025-12-08","2025-12-15","2025-12-22","2025-12-29","2026-01-05","2026-01-12","2026-01-19","2026-01-26","2026-02-02","2026-02-09","2026-02-16","2026-02-23","2026-03-02","2026-03-09","2026-03-16","2026-03-23","2026-03-30","2026-04-06","2026-04-13","2026-04-20","2026-04-27"],"prezzo":[1.55,1.56,1.57,1.57,1.57,1.57,1.57,1.55,1.55,1.55,1.54,1.55,1.55,1.56,1.56,1.57,1.59,1.59,1.61,1.62,1.64,1.65,1.65,1.65,1.64,1.63,1.63,1.63,1.63,1.63,1.63,1.63,1.63,1.63,1.63,1.64,1.64,1.64,1.64,1.66,1.67,1.66,1.66,1.65,1.64,1.62,1.6,1.57,1.53,1.52,1.49,1.48,1.49,1.49,1.5,1.51,1.52,1.53,1.54,1.55,1.55,1.56,1.57,1.59,1.6,1.62,1.63,1.63,1.63,1.62,1.63,1.62,1.61,1.6,1.59,1.59,1.59,1.6,1.6,1.59,1.59,1.58,1.57,1.57,1.57,1.57,1.57,1.59,1.59,1.59,1.58,1.57,1.57,1.57,1.57,1.57,1.58,1.58,1.58,1.58,1.59,1.59,1.59,1.59,1.57,1.55,1.55,1.55,1.54,1.52,1.5,1.48,1.46,1.44,1.42,1.41,1.39,1.37,1.36,1.36,1.37,1.37,1.37,1.38,1.39,1.4,1.4,1.4,1.4,1.4,1.4,1.4,1.4,1.4,1.4,1.4,1.39,1.39,1.39,1.39,1.39,1.39,1.39,1.38,1.38,1.39,1.39,1.4,1.41,1.41,1.43,1.43,1.44,1.45,1.47,1.48,1.48,1.49,1.5,1.52,1.54,1.55,1.57,1.58,1.58,1.57,1.57,1.57,1.58,1.58,1.59,1.59,1.59,1.59,1.6,1.61,1.61,1.62,1.63,1.65,1.66,1.65,1.66,1.66,1.66,1.65,1.65,1.66,1.66,1.67,1.68,1.69,1.71,1.73,1.75,1.75,1.75,1.75,1.75,1.74,1.73,1.73,1.72,1.72,1.72,1.73,1.75,1.78,1.8,1.82,1.84,1.85,1.87,1.95,2.18,2.14,1.87,1.79,1.77,1.76,1.77,1.78,1.81,1.82,1.87,1.89,1.94,2.01,2.06,2.07,2.07,2.03,1.99,1.94,1.88,1.83,1.77,1.75,1.76,1.75,1.72,1.69,1.66,1.63,1.66,1.7,1.69,1.68,1.69,1.71,1.7,1.66,1.69,1.7,1.66,1.63,1.64,1.81,1.81,1.83,1.87,1.87,1.86,1.86,1.86,1.85,1.86,1.86,1.85,1.86,1.88,1.89,1.88,1.86,1.83,1.81,1.81,1.82,1.82,1.83,1.84,1.85,1.85,1.84,1.86,1.86,1.9,1.93,1.94,1.95,1.95,1.95,1.97,2.0,2.0,1.99,1.96,1.92,1.9,1.87,1.85,1.83,1.82,1.81,1.8,1.78,1.77,1.76,1.77,1.77,1.77,1.78,1.81,1.83,1.84,1.86,1.86,1.85,1.85,1.85,1.88,1.89,1.9,1.91,1.92,1.91,1.91,1.9,1.88,1.87,1.87,1.85,1.84,1.85,1.86,1.87,1.87,1.86,1.85,1.84,1.83,1.82,1.81,1.8,1.78,1.76,1.74,1.73,1.73,1.76,1.77,1.76,1.76,1.76,1.75,1.76,1.76,1.76,1.75,1.75,1.76,1.77,1.79,1.82,1.83,1.82,1.82,1.82,1.82,1.82,1.8,1.78,1.77,1.76,1.76,1.74,1.72,1.71,1.7,1.69,1.7,1.7,1.69,1.69,1.7,1.73,1.75,1.73,1.73,1.73,1.72,1.71,1.71,1.7,1.7,1.7,1.71,1.71,1.71,1.71,1.71,1.7,1.69,1.68,1.69,1.71,1.72,1.73,1.73,1.72,1.71,1.69,1.68,1.65,1.63,1.63,1.63,1.64,1.64,1.65,1.65,1.67,1.75,1.82,1.78,1.73,1.76,1.78,1.76,1.73],"netto":[0.55,0.55,0.56,0.56,0.56,0.56,0.56,0.54,0.54,0.54,0.54,0.54,0.55,0.55,0.55,0.56,0.57,0.58,0.59,0.6,0.62,0.62,0.62,0.62,0.61,0.61,0.61,0.61,0.61,0.61,0.61,0.61,0.61,0.61,0.61,0.62,0.62,0.62,0.62,0.63,0.64,0.63,0.63,0.62,0.61,0.6,0.58,0.55,0.53,0.52,0.49,0.49,0.49,0.5,0.5,0.51,0.52,0.53,0.54,0.54,0.55,0.55,0.56,0.57,0.59,0.6,0.6,0.61,0.6,0.6,0.61,0.6,0.59,0.58,0.57,0.57,0.58,0.58,0.58,0.58,0.58,0.57,0.56,0.56,0.56,0.55,0.56,0.57,0.58,0.57,0.57,0.56,0.56,0.56,0.56,0.56,0.56,0.57,0.57,0.57,0.57,0.58,0.57,0.57,0.56,0.55,0.54,0.54,0.53,0.52,0.5,0.48,0.47,0.45,0.44,0.43,0.41,0.4,0.39,0.38,0.39,0.4,0.4,0.4,0.41,0.42,0.42,0.42,0.42,0.42,0.42,0.42,0.42,0.42,0.42,0.42,0.41,0.41,0.41,0.41,0.41,0.41,0.41,0.41,0.4,0.41,0.41,0.42,0.43,0.43,0.44,0.45,0.45,0.46,0.47,0.48,0.48,0.49,0.5,0.52,0.53,0.54,0.56,0.57,0.56,0.56,0.56,0.56,0.56,0.57,0.57,0.58,0.58,0.57,0.58,0.59,0.59,0.6,0.61,0.62,0.63,0.63,0.63,0.63,0.63,0.63,0.62,0.63,0.63,0.64,0.65,0.65,0.68,0.69,0.7,0.71,0.71,0.71,0.7,0.7,0.69,0.69,0.68,0.68,0.68,0.69,0.71,0.73,0.74,0.76,0.78,0.79,0.8,0.87,1.06,1.02,1.05,0.99,0.97,0.96,0.97,0.98,1.0,1.02,1.06,1.07,1.11,1.17,1.21,1.22,1.21,1.18,1.15,1.11,1.06,1.02,0.97,0.96,0.97,0.95,0.93,0.91,0.88,0.86,0.88,0.91,0.91,0.9,0.9,0.92,0.91,0.88,0.81,0.82,0.78,0.75,0.77,0.76,0.76,0.77,0.81,0.81,0.8,0.8,0.79,0.79,0.8,0.79,0.79,0.79,0.81,0.82,0.81,0.79,0.78,0.76,0.75,0.76,0.77,0.77,0.78,0.79,0.79,0.78,0.8,0.8,0.83,0.85,0.86,0.87,0.87,0.87,0.89,0.91,0.91,0.9,0.88,0.84,0.83,0.81,0.79,0.78,0.76,0.75,0.74,0.73,0.72,0.72,0.72,0.73,0.72,0.73,0.76,0.77,0.78,0.8,0.8,0.79,0.79,0.79,0.81,0.82,0.83,0.84,0.85,0.84,0.84,0.83,0.81,0.81,0.8,0.79,0.78,0.78,0.8,0.81,0.8,0.8,0.79,0.78,0.77,0.77,0.76,0.74,0.73,0.71,0.7,0.69,0.69,0.71,0.72,0.72,0.71,0.71,0.71,0.71,0.72,0.71,0.71,0.71,0.71,0.72,0.74,0.77,0.77,0.77,0.76,0.77,0.77,0.76,0.75,0.73,0.72,0.72,0.72,0.7,0.68,0.67,0.66,0.66,0.68,0.68,0.67,0.67,0.68,0.71,0.72,0.71,0.7,0.7,0.7,0.69,0.69,0.68,0.68,0.68,0.68,0.69,0.69,0.69,0.69,0.68,0.67,0.67,0.68,0.68,0.7,0.71,0.7,0.69,0.69,0.67,0.66,0.68,0.66,0.66,0.67,0.67,0.68,0.68,0.68,0.7,0.76,0.82,0.99,0.95,0.97,0.99,0.97,0.95],"acc":[0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.48,0.48,0.48,0.48,0.48,0.48,0.48,0.48,0.48,0.48,0.48,0.48,0.48,0.48,0.48,0.48,0.48,0.48,0.48,0.48,0.48,0.48,0.48,0.48,0.48,0.48,0.48,0.48,0.48,0.48,0.48,0.48,0.48,0.48,0.48,0.48,0.58,0.58,0.58,0.58,0.58,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.73,0.71,0.71,0.71,0.71,0.71,0.71,0.71,0.71,0.71,0.71,0.71,0.71,0.71,0.71,0.71,0.71,0.71,0.71,0.71,0.71,0.71,0.71,0.71,0.71,0.71,0.71,0.71,0.71,0.71,0.71,0.71,0.71,0.71,0.67,0.67,0.67,0.67,0.67,0.67,0.67,0.67,0.67,0.67,0.67,0.47,0.47,0.47,0.47,0.47,0.47],"iva":[0.28,0.28,0.28,0.28,0.28,0.28,0.28,0.28,0.28,0.28,0.28,0.28,0.28,0.28,0.28,0.28,0.29,0.29,0.29,0.29,0.3,0.3,0.3,0.3,0.3,0.29,0.29,0.29,0.29,0.29,0.29,0.29,0.29,0.29,0.29,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.29,0.29,0.28,0.28,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.28,0.28,0.28,0.28,0.28,0.28,0.29,0.29,0.29,0.29,0.29,0.29,0.29,0.29,0.29,0.29,0.29,0.29,0.29,0.29,0.29,0.29,0.29,0.29,0.28,0.28,0.28,0.28,0.28,0.28,0.29,0.29,0.29,0.28,0.28,0.28,0.28,0.28,0.28,0.28,0.29,0.29,0.28,0.29,0.29,0.29,0.29,0.28,0.28,0.28,0.28,0.28,0.27,0.27,0.27,0.26,0.26,0.26,0.25,0.25,0.25,0.25,0.24,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.26,0.26,0.26,0.26,0.26,0.27,0.27,0.27,0.27,0.27,0.28,0.28,0.28,0.28,0.28,0.28,0.28,0.28,0.28,0.28,0.29,0.29,0.29,0.29,0.29,0.29,0.29,0.29,0.29,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.31,0.31,0.31,0.32,0.32,0.32,0.32,0.31,0.31,0.31,0.31,0.31,0.31,0.31,0.32,0.32,0.32,0.33,0.33,0.33,0.34,0.35,0.39,0.39,0.34,0.32,0.32,0.32,0.32,0.32,0.33,0.33,0.34,0.34,0.35,0.36,0.37,0.37,0.37,0.37,0.36,0.35,0.34,0.33,0.32,0.32,0.32,0.31,0.31,0.31,0.3,0.29,0.3,0.31,0.3,0.3,0.3,0.31,0.31,0.3,0.3,0.31,0.3,0.29,0.3,0.33,0.33,0.33,0.34,0.34,0.34,0.34,0.33,0.33,0.34,0.33,0.33,0.34,0.34,0.34,0.34,0.33,0.33,0.33,0.33,0.33,0.33,0.33,0.33,0.33,0.33,0.33,0.34,0.34,0.34,0.35,0.35,0.35,0.35,0.35,0.36,0.36,0.36,0.36,0.35,0.35,0.34,0.34,0.33,0.33,0.33,0.33,0.32,0.32,0.32,0.32,0.32,0.32,0.32,0.32,0.33,0.33,0.33,0.34,0.34,0.33,0.33,0.33,0.34,0.34,0.34,0.35,0.35,0.35,0.34,0.34,0.34,0.34,0.34,0.33,0.33,0.33,0.34,0.34,0.34,0.34,0.33,0.33,0.33,0.33,0.33,0.32,0.32,0.32,0.31,0.31,0.31,0.32,0.32,0.32,0.32,0.32,0.32,0.32,0.32,0.32,0.32,0.32,0.32,0.32,0.32,0.33,0.33,0.33,0.33,0.33,0.33,0.33,0.32,0.32,0.32,0.32,0.32,0.31,0.31,0.31,0.31,0.3,0.31,0.31,0.31,0.3,0.31,0.31,0.32,0.31,0.31,0.31,0.31,0.31,0.31,0.31,0.31,0.31,0.31,0.31,0.31,0.31,0.31,0.31,0.3,0.3,0.31,0.31,0.31,0.31,0.31,0.31,0.31,0.3,0.3,0.3,0.29,0.29,0.29,0.3,0.3,0.3,0.3,0.3,0.31,0.33,0.32,0.31,0.32,0.32,0.32,0.31]},"Gasolio":{"d":["2018-01-01","2018-01-08","2018-01-15","2018-01-22","2018-01-29","2018-02-05","2018-02-12","2018-02-19","2018-02-26","2018-03-05","2018-03-19","2018-03-26","2018-04-02","2018-04-09","2018-04-16","2018-04-23","2018-04-30","2018-05-07","2018-05-14","2018-05-21","2018-05-28","2018-06-04","2018-06-11","2018-06-18","2018-06-25","2018-07-02","2018-07-09","2018-07-16","2018-07-23","2018-07-30","2018-08-06","2018-08-13","2018-08-20","2018-08-27","2018-09-03","2018-09-10","2018-09-17","2018-09-24","2018-10-01","2018-10-08","2018-10-15","2018-10-22","2018-10-29","2018-11-05","2018-11-12","2018-11-19","2018-11-26","2018-12-03","2018-12-10","2018-12-17","2019-01-07","2019-01-14","2019-01-21","2019-01-28","2019-02-04","2019-02-11","2019-02-18","2019-02-25","2019-03-04","2019-03-11","2019-03-18","2019-03-25","2019-04-01","2019-04-08","2019-04-15","2019-04-22","2019-04-29","2019-05-06","2019-05-13","2019-05-20","2019-05-27","2019-06-03","2019-06-10","2019-06-17","2019-06-24","2019-07-01","2019-07-08","2019-07-15","2019-07-22","2019-07-29","2019-08-05","2019-08-12","2019-08-19","2019-08-26","2019-09-02","2019-09-09","2019-09-16","2019-09-23","2019-09-30","2019-10-07","2019-10-14","2019-10-21","2019-10-28","2019-11-04","2019-11-11","2019-11-18","2019-11-25","2019-12-02","2019-12-09","2019-12-16","2020-01-06","2020-01-13","2020-01-20","2020-01-27","2020-02-03","2020-02-10","2020-02-17","2020-02-24","2020-03-02","2020-03-09","2020-03-16","2020-03-23","2020-03-30","2020-04-06","2020-04-13","2020-04-20","2020-04-27","2020-05-04","2020-05-11","2020-05-18","2020-05-25","2020-06-01","2020-06-08","2020-06-15","2020-06-22","2020-06-29","2020-07-06","2020-07-13","2020-07-20","2020-07-27","2020-08-03","2020-08-10","2020-08-17","2020-08-24","2020-08-31","2020-09-07","2020-09-14","2020-09-21","2020-09-28","2020-10-05","2020-10-12","2020-10-19","2020-10-26","2020-11-02","2020-11-09","2020-11-16","2020-11-23","2020-11-30","2020-12-07","2020-12-14","2020-12-21","2020-12-28","2021-01-04","2021-01-11","2021-01-18","2021-01-25","2021-02-01","2021-02-08","2021-02-15","2021-02-22","2021-03-01","2021-03-08","2021-03-15","2021-03-22","2021-03-29","2021-04-05","2021-04-12","2021-04-19","2021-04-26","2021-05-03","2021-05-10","2021-05-17","2021-05-24","2021-05-31","2021-06-07","2021-06-14","2021-06-21","2021-06-28","2021-07-05","2021-07-12","2021-07-19","2021-07-26","2021-08-02","2021-08-09","2021-08-16","2021-08-23","2021-08-30","2021-09-06","2021-09-13","2021-09-20","2021-09-27","2021-10-04","2021-10-11","2021-10-18","2021-10-25","2021-11-01","2021-11-08","2021-11-15","2021-11-22","2021-11-29","2021-12-06","2021-12-13","2021-12-20","2021-12-27","2022-01-03","2022-01-10","2022-01-17","2022-01-24","2022-01-31","2022-02-07","2022-02-14","2022-02-21","2022-02-28","2022-03-07","2022-03-14","2022-03-21","2022-03-28","2022-04-04","2022-04-11","2022-04-18","2022-04-25","2022-05-02","2022-05-09","2022-05-16","2022-05-23","2022-05-30","2022-06-06","2022-06-13","2022-06-20","2022-06-27","2022-07-04","2022-07-11","2022-07-18","2022-07-25","2022-08-01","2022-08-08","2022-08-15","2022-08-22","2022-08-29","2022-09-05","2022-09-12","2022-09-19","2022-09-26","2022-10-03","2022-10-10","2022-10-17","2022-10-24","2022-10-31","2022-11-07","2022-11-14","2022-11-21","2022-11-28","2022-12-05","2022-12-12","2022-12-19","2022-12-26","2023-01-01","2023-01-09","2023-01-16","2023-01-23","2023-01-30","2023-02-06","2023-02-13","2023-02-20","2023-02-27","2023-03-06","2023-03-13","2023-03-20","2023-03-27","2023-04-03","2023-04-10","2023-04-17","2023-04-24","2023-05-01","2023-05-08","2023-05-15","2023-05-22","2023-05-29","2023-06-05","2023-06-12","2023-06-19","2023-06-26","2023-07-03","2023-07-10","2023-07-17","2023-07-24","2023-07-31","2023-08-07","2023-08-14","2023-08-21","2023-08-28","2023-09-04","2023-09-11","2023-09-18","2023-09-25","2023-10-02","2023-10-09","2023-10-16","2023-10-23","2023-10-30","2023-11-06","2023-11-13","2023-11-20","2023-11-27","2023-12-04","2023-12-11","2023-12-18","2023-12-25","2024-01-01","2024-01-08","2024-01-15","2024-01-22","2024-01-29","2024-02-05","2024-02-12","2024-02-19","2024-02-26","2024-03-04","2024-03-11","2024-03-18","2024-03-25","2024-04-01","2024-04-08","2024-04-15","2024-04-22","2024-04-29","2024-05-06","2024-05-13","2024-05-20","2024-05-27","2024-06-03","2024-06-10","2024-06-17","2024-06-24","2024-07-01","2024-07-08","2024-07-15","2024-07-22","2024-07-29","2024-08-05","2024-08-12","2024-08-19","2024-08-26","2024-09-02","2024-09-09","2024-09-16","2024-09-23","2024-09-30","2024-10-07","2024-10-14","2024-10-21","2024-10-28","2024-11-04","2024-11-11","2024-11-18","2024-11-25","2024-12-02","2024-12-09","2024-12-16","2024-12-23","2024-12-30","2025-01-06","2025-01-13","2025-01-20","2025-01-27","2025-02-03","2025-02-10","2025-02-17","2025-02-24","2025-03-03","2025-03-10","2025-03-17","2025-03-24","2025-03-31","2025-04-07","2025-04-14","2025-04-21","2025-04-28","2025-05-05","2025-05-12","2025-05-19","2025-05-26","2025-06-02","2025-06-09","2025-06-16","2025-06-23","2025-06-30","2025-07-07","2025-07-14","2025-07-21","2025-07-28","2025-08-04","2025-08-11","2025-08-18","2025-08-25","2025-09-01","2025-09-08","2025-09-15","2025-09-22","2025-09-29","2025-10-06","2025-10-13","2025-10-20","2025-10-27","2025-11-03","2025-11-10","2025-11-17","2025-11-24","2025-12-01","2025-12-08","2025-12-15","2025-12-22","2025-12-29","2026-01-05","2026-01-12","2026-01-19","2026-01-26","2026-02-02","2026-02-09","2026-02-16","2026-02-23","2026-03-02","2026-03-09","2026-03-16","2026-03-23","2026-03-30","2026-04-06","2026-04-13","2026-04-20","2026-04-27"],"prezzo":[1.43,1.44,1.44,1.45,1.45,1.45,1.44,1.42,1.42,1.42,1.42,1.42,1.43,1.43,1.44,1.45,1.46,1.47,1.48,1.5,1.52,1.53,1.53,1.52,1.52,1.51,1.51,1.51,1.51,1.51,1.51,1.51,1.51,1.51,1.51,1.52,1.53,1.52,1.53,1.55,1.57,1.57,1.57,1.56,1.55,1.54,1.53,1.5,1.47,1.46,1.43,1.43,1.44,1.44,1.45,1.45,1.46,1.48,1.49,1.49,1.5,1.5,1.5,1.5,1.51,1.51,1.52,1.52,1.52,1.52,1.52,1.51,1.5,1.49,1.48,1.48,1.48,1.48,1.49,1.48,1.48,1.47,1.46,1.46,1.46,1.45,1.46,1.48,1.49,1.48,1.47,1.47,1.47,1.47,1.47,1.47,1.47,1.48,1.48,1.47,1.49,1.49,1.49,1.48,1.47,1.45,1.44,1.44,1.43,1.41,1.39,1.37,1.35,1.33,1.32,1.31,1.29,1.27,1.25,1.25,1.26,1.26,1.26,1.27,1.27,1.29,1.29,1.29,1.29,1.29,1.29,1.28,1.28,1.29,1.29,1.28,1.27,1.27,1.26,1.26,1.27,1.26,1.26,1.25,1.25,1.26,1.26,1.28,1.28,1.29,1.3,1.31,1.32,1.32,1.34,1.35,1.35,1.36,1.37,1.39,1.41,1.42,1.44,1.44,1.44,1.44,1.44,1.44,1.44,1.44,1.45,1.45,1.45,1.45,1.46,1.46,1.47,1.49,1.49,1.51,1.51,1.51,1.51,1.51,1.51,1.5,1.5,1.5,1.51,1.52,1.52,1.54,1.57,1.59,1.61,1.61,1.61,1.61,1.61,1.61,1.6,1.59,1.59,1.59,1.59,1.6,1.62,1.65,1.67,1.69,1.71,1.72,1.74,1.83,2.15,2.12,1.86,1.79,1.76,1.75,1.77,1.79,1.83,1.83,1.82,1.81,1.85,1.94,2.01,2.03,2.02,1.98,1.94,1.89,1.85,1.81,1.76,1.74,1.81,1.84,1.83,1.8,1.76,1.74,1.79,1.88,1.88,1.87,1.86,1.85,1.81,1.75,1.76,1.77,1.72,1.69,1.71,1.87,1.86,1.88,1.91,1.9,1.85,1.84,1.82,1.81,1.81,1.8,1.8,1.77,1.77,1.77,1.75,1.71,1.68,1.65,1.65,1.66,1.66,1.67,1.68,1.69,1.69,1.68,1.7,1.71,1.75,1.8,1.83,1.85,1.85,1.86,1.88,1.92,1.94,1.93,1.92,1.9,1.88,1.87,1.85,1.82,1.8,1.79,1.77,1.75,1.73,1.73,1.73,1.73,1.72,1.73,1.77,1.79,1.8,1.83,1.83,1.81,1.8,1.79,1.8,1.79,1.8,1.81,1.8,1.79,1.78,1.75,1.73,1.72,1.71,1.69,1.69,1.72,1.74,1.75,1.75,1.74,1.73,1.72,1.71,1.7,1.68,1.67,1.66,1.64,1.62,1.62,1.61,1.64,1.65,1.64,1.63,1.64,1.63,1.65,1.66,1.66,1.65,1.65,1.66,1.67,1.69,1.73,1.74,1.73,1.72,1.73,1.73,1.72,1.7,1.68,1.67,1.66,1.66,1.63,1.61,1.6,1.59,1.58,1.59,1.6,1.59,1.59,1.59,1.64,1.68,1.66,1.66,1.66,1.66,1.65,1.64,1.63,1.62,1.62,1.63,1.63,1.64,1.64,1.64,1.63,1.62,1.61,1.63,1.65,1.68,1.7,1.7,1.68,1.67,1.64,1.63,1.64,1.66,1.66,1.67,1.68,1.69,1.7,1.7,1.72,1.87,2.03,2.02,2.03,2.09,2.15,2.11,2.06],"netto":[0.55,0.56,0.56,0.57,0.57,0.57,0.57,0.55,0.55,0.55,0.55,0.55,0.55,0.56,0.56,0.57,0.58,0.59,0.6,0.61,0.63,0.64,0.64,0.63,0.63,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.63,0.63,0.63,0.64,0.65,0.67,0.67,0.67,0.66,0.66,0.65,0.63,0.61,0.59,0.58,0.55,0.55,0.56,0.56,0.57,0.57,0.58,0.6,0.6,0.61,0.61,0.61,0.61,0.61,0.62,0.62,0.63,0.63,0.63,0.63,0.63,0.62,0.61,0.6,0.6,0.59,0.6,0.6,0.6,0.59,0.59,0.59,0.58,0.58,0.58,0.58,0.58,0.6,0.6,0.6,0.59,0.59,0.59,0.59,0.59,0.59,0.59,0.59,0.59,0.59,0.6,0.61,0.6,0.6,0.59,0.57,0.56,0.56,0.56,0.54,0.52,0.5,0.49,0.47,0.46,0.45,0.44,0.42,0.41,0.41,0.41,0.42,0.42,0.42,0.43,0.44,0.44,0.44,0.44,0.44,0.44,0.44,0.44,0.44,0.44,0.43,0.43,0.42,0.42,0.42,0.42,0.42,0.41,0.41,0.41,0.41,0.42,0.43,0.43,0.44,0.45,0.46,0.46,0.47,0.48,0.49,0.49,0.5,0.51,0.52,0.54,0.55,0.56,0.57,0.56,0.56,0.56,0.56,0.56,0.56,0.57,0.57,0.57,0.57,0.58,0.58,0.59,0.6,0.61,0.62,0.62,0.62,0.62,0.62,0.62,0.61,0.61,0.62,0.62,0.63,0.63,0.64,0.67,0.69,0.7,0.7,0.71,0.7,0.7,0.7,0.69,0.69,0.68,0.68,0.68,0.69,0.71,0.73,0.75,0.77,0.78,0.79,0.81,0.88,1.15,1.12,1.16,1.1,1.08,1.07,1.08,1.1,1.13,1.13,1.12,1.12,1.15,1.22,1.28,1.3,1.29,1.26,1.22,1.19,1.15,1.12,1.07,1.06,1.12,1.14,1.13,1.11,1.08,1.06,1.1,1.18,1.17,1.16,1.16,1.15,1.12,1.07,0.98,0.98,0.94,0.92,0.93,0.91,0.91,0.92,0.95,0.94,0.9,0.89,0.88,0.87,0.87,0.86,0.86,0.83,0.83,0.83,0.81,0.78,0.76,0.74,0.74,0.75,0.74,0.75,0.76,0.77,0.76,0.76,0.78,0.78,0.81,0.86,0.88,0.9,0.9,0.9,0.92,0.96,0.97,0.97,0.96,0.94,0.93,0.91,0.9,0.88,0.86,0.85,0.84,0.82,0.8,0.8,0.8,0.8,0.8,0.8,0.83,0.85,0.86,0.88,0.88,0.87,0.86,0.85,0.86,0.85,0.86,0.86,0.86,0.85,0.84,0.82,0.8,0.79,0.79,0.77,0.77,0.79,0.81,0.82,0.82,0.81,0.8,0.79,0.78,0.77,0.76,0.75,0.74,0.72,0.71,0.71,0.7,0.73,0.73,0.72,0.72,0.72,0.72,0.73,0.74,0.74,0.73,0.74,0.74,0.75,0.77,0.8,0.81,0.8,0.8,0.8,0.8,0.79,0.78,0.76,0.75,0.74,0.74,0.72,0.7,0.69,0.69,0.68,0.67,0.68,0.67,0.67,0.67,0.71,0.74,0.73,0.73,0.73,0.73,0.72,0.71,0.7,0.7,0.7,0.7,0.71,0.71,0.71,0.71,0.7,0.69,0.69,0.71,0.72,0.75,0.76,0.76,0.75,0.73,0.71,0.7,0.67,0.69,0.69,0.7,0.71,0.71,0.72,0.72,0.74,0.86,0.99,1.19,1.19,1.24,1.29,1.26,1.22],"acc":[0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.37,0.37,0.37,0.37,0.37,0.37,0.37,0.37,0.37,0.37,0.37,0.37,0.37,0.37,0.37,0.37,0.37,0.37,0.37,0.37,0.37,0.37,0.37,0.37,0.37,0.37,0.37,0.37,0.37,0.37,0.37,0.37,0.37,0.37,0.37,0.37,0.47,0.47,0.47,0.47,0.47,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.63,0.63,0.63,0.63,0.63,0.63,0.63,0.63,0.63,0.63,0.63,0.63,0.63,0.63,0.63,0.63,0.63,0.63,0.63,0.63,0.63,0.63,0.63,0.63,0.63,0.63,0.63,0.63,0.63,0.63,0.63,0.63,0.63,0.67,0.67,0.67,0.67,0.67,0.67,0.67,0.67,0.67,0.67,0.67,0.47,0.47,0.47,0.47,0.47,0.47],"iva":[0.26,0.26,0.26,0.26,0.26,0.26,0.26,0.26,0.26,0.26,0.26,0.26,0.26,0.26,0.26,0.26,0.26,0.27,0.27,0.27,0.27,0.28,0.28,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.28,0.27,0.28,0.28,0.28,0.28,0.28,0.28,0.28,0.28,0.28,0.27,0.27,0.26,0.26,0.26,0.26,0.26,0.26,0.26,0.26,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.26,0.26,0.26,0.26,0.26,0.26,0.27,0.27,0.27,0.27,0.27,0.26,0.26,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.26,0.26,0.26,0.26,0.26,0.26,0.25,0.25,0.24,0.24,0.24,0.24,0.23,0.23,0.23,0.22,0.23,0.23,0.23,0.23,0.23,0.23,0.23,0.23,0.23,0.23,0.23,0.23,0.23,0.23,0.23,0.23,0.23,0.23,0.23,0.23,0.23,0.23,0.23,0.23,0.23,0.23,0.23,0.23,0.23,0.23,0.24,0.24,0.24,0.24,0.24,0.24,0.24,0.25,0.25,0.25,0.25,0.26,0.26,0.26,0.26,0.26,0.26,0.26,0.26,0.26,0.26,0.26,0.26,0.26,0.26,0.26,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.27,0.28,0.28,0.29,0.29,0.29,0.29,0.29,0.29,0.29,0.29,0.29,0.29,0.29,0.29,0.29,0.29,0.3,0.3,0.3,0.31,0.31,0.31,0.33,0.39,0.38,0.34,0.32,0.32,0.32,0.32,0.32,0.33,0.33,0.33,0.33,0.33,0.35,0.36,0.37,0.36,0.36,0.35,0.34,0.33,0.33,0.32,0.31,0.33,0.33,0.33,0.33,0.32,0.31,0.32,0.34,0.34,0.34,0.34,0.33,0.33,0.32,0.32,0.32,0.31,0.3,0.31,0.34,0.34,0.34,0.34,0.34,0.33,0.33,0.33,0.33,0.33,0.32,0.32,0.32,0.32,0.32,0.31,0.31,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.31,0.31,0.31,0.32,0.33,0.33,0.33,0.33,0.34,0.35,0.35,0.35,0.35,0.34,0.34,0.34,0.33,0.33,0.32,0.32,0.32,0.32,0.31,0.31,0.31,0.31,0.31,0.31,0.32,0.32,0.32,0.33,0.33,0.33,0.32,0.32,0.32,0.32,0.32,0.33,0.33,0.32,0.32,0.32,0.31,0.31,0.31,0.31,0.31,0.31,0.31,0.32,0.32,0.31,0.31,0.31,0.31,0.31,0.3,0.3,0.3,0.29,0.29,0.29,0.29,0.3,0.3,0.29,0.29,0.29,0.29,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.31,0.31,0.31,0.31,0.31,0.31,0.31,0.31,0.31,0.3,0.3,0.3,0.3,0.29,0.29,0.29,0.29,0.28,0.29,0.29,0.29,0.29,0.29,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.29,0.29,0.29,0.29,0.29,0.3,0.3,0.3,0.29,0.29,0.29,0.29,0.3,0.3,0.31,0.31,0.3,0.3,0.3,0.29,0.3,0.3,0.3,0.3,0.3,0.3,0.31,0.31,0.31,0.34,0.37,0.36,0.37,0.38,0.39,0.38,0.37]},"GPL":{"d":["2018-01-01","2018-01-08","2018-01-15","2018-01-22","2018-01-29","2018-02-05","2018-02-12","2018-02-19","2018-02-26","2018-03-05","2018-03-19","2018-03-26","2018-04-02","2018-04-09","2018-04-16","2018-04-23","2018-04-30","2018-05-07","2018-05-14","2018-05-21","2018-05-28","2018-06-04","2018-06-11","2018-06-18","2018-06-25","2018-07-02","2018-07-09","2018-07-16","2018-07-23","2018-07-30","2018-08-06","2018-08-13","2018-08-20","2018-08-27","2018-09-03","2018-09-10","2018-09-17","2018-09-24","2018-10-01","2018-10-08","2018-10-15","2018-10-22","2018-10-29","2018-11-05","2018-11-12","2018-11-19","2018-11-26","2018-12-03","2018-12-10","2018-12-17","2019-01-07","2019-01-14","2019-01-21","2019-01-28","2019-02-04","2019-02-11","2019-02-18","2019-02-25","2019-03-04","2019-03-11","2019-03-18","2019-03-25","2019-04-01","2019-04-08","2019-04-15","2019-04-22","2019-04-29","2019-05-06","2019-05-13","2019-05-20","2019-05-27","2019-06-03","2019-06-10","2019-06-17","2019-06-24","2019-07-01","2019-07-08","2019-07-15","2019-07-22","2019-07-29","2019-08-05","2019-08-12","2019-08-19","2019-08-26","2019-09-02","2019-09-09","2019-09-16","2019-09-23","2019-09-30","2019-10-07","2019-10-14","2019-10-21","2019-10-28","2019-11-04","2019-11-11","2019-11-18","2019-11-25","2019-12-02","2019-12-09","2019-12-16","2020-01-06","2020-01-13","2020-01-20","2020-01-27","2020-02-03","2020-02-10","2020-02-17","2020-02-24","2020-03-02","2020-03-09","2020-03-16","2020-03-23","2020-03-30","2020-04-06","2020-04-13","2020-04-20","2020-04-27","2020-05-04","2020-05-11","2020-05-18","2020-05-25","2020-06-01","2020-06-08","2020-06-15","2020-06-22","2020-06-29","2020-07-06","2020-07-13","2020-07-20","2020-07-27","2020-08-03","2020-08-10","2020-08-17","2020-08-24","2020-08-31","2020-09-07","2020-09-14","2020-09-21","2020-09-28","2020-10-05","2020-10-12","2020-10-19","2020-10-26","2020-11-02","2020-11-09","2020-11-16","2020-11-23","2020-11-30","2020-12-07","2020-12-14","2020-12-21","2020-12-28","2021-01-04","2021-01-11","2021-01-18","2021-01-25","2021-02-01","2021-02-08","2021-02-15","2021-02-22","2021-03-01","2021-03-08","2021-03-15","2021-03-22","2021-03-29","2021-04-05","2021-04-12","2021-04-19","2021-04-26","2021-05-03","2021-05-10","2021-05-17","2021-05-24","2021-05-31","2021-06-07","2021-06-14","2021-06-21","2021-06-28","2021-07-05","2021-07-12","2021-07-19","2021-07-26","2021-08-02","2021-08-09","2021-08-16","2021-08-23","2021-08-30","2021-09-06","2021-09-13","2021-09-20","2021-09-27","2021-10-04","2021-10-11","2021-10-18","2021-10-25","2021-11-01","2021-11-08","2021-11-15","2021-11-22","2021-11-29","2021-12-06","2021-12-13","2021-12-20","2021-12-27","2022-01-03","2022-01-10","2022-01-17","2022-01-24","2022-01-31","2022-02-07","2022-02-14","2022-02-21","2022-02-28","2022-03-07","2022-03-14","2022-03-21","2022-03-28","2022-04-04","2022-04-11","2022-04-18","2022-04-25","2022-05-02","2022-05-09","2022-05-16","2022-05-23","2022-05-30","2022-06-06","2022-06-13","2022-06-20","2022-06-27","2022-07-04","2022-07-11","2022-07-18","2022-07-25","2022-08-01","2022-08-08","2022-08-15","2022-08-22","2022-08-29","2022-09-05","2022-09-12","2022-09-19","2022-09-26","2022-10-03","2022-10-10","2022-10-17","2022-10-24","2022-10-31","2022-11-07","2022-11-14","2022-11-21","2022-11-28","2022-12-05","2022-12-12","2022-12-19","2022-12-26","2023-01-01","2023-01-09","2023-01-16","2023-01-23","2023-01-30","2023-02-06","2023-02-13","2023-02-20","2023-02-27","2023-03-06","2023-03-13","2023-03-20","2023-03-27","2023-04-03","2023-04-10","2023-04-17","2023-04-24","2023-05-01","2023-05-08","2023-05-15","2023-05-22","2023-05-29","2023-06-05","2023-06-12","2023-06-19","2023-06-26","2023-07-03","2023-07-10","2023-07-17","2023-07-24","2023-07-31","2023-08-07","2023-08-14","2023-08-21","2023-08-28","2023-09-04","2023-09-11","2023-09-18","2023-09-25","2023-10-02","2023-10-09","2023-10-16","2023-10-23","2023-10-30","2023-11-06","2023-11-13","2023-11-20","2023-11-27","2023-12-04","2023-12-11","2023-12-18","2023-12-25","2024-01-01","2024-01-08","2024-01-15","2024-01-22","2024-01-29","2024-02-05","2024-02-12","2024-02-19","2024-02-26","2024-03-04","2024-03-11","2024-03-18","2024-03-25","2024-04-01","2024-04-08","2024-04-15","2024-04-22","2024-04-29","2024-05-06","2024-05-13","2024-05-20","2024-05-27","2024-06-03","2024-06-10","2024-06-17","2024-06-24","2024-07-01","2024-07-08","2024-07-15","2024-07-22","2024-07-29","2024-08-05","2024-08-12","2024-08-19","2024-08-26","2024-09-02","2024-09-09","2024-09-16","2024-09-23","2024-09-30","2024-10-07","2024-10-14","2024-10-21","2024-10-28","2024-11-04","2024-11-11","2024-11-18","2024-11-25","2024-12-02","2024-12-09","2024-12-16","2024-12-23","2024-12-30","2025-01-06","2025-01-13","2025-01-20","2025-01-27","2025-02-03","2025-02-10","2025-02-17","2025-02-24","2025-03-03","2025-03-10","2025-03-17","2025-03-24","2025-03-31","2025-04-07","2025-04-14","2025-04-21","2025-04-28","2025-05-05","2025-05-12","2025-05-19","2025-05-26","2025-06-02","2025-06-09","2025-06-16","2025-06-23","2025-06-30","2025-07-07","2025-07-14","2025-07-21","2025-07-28","2025-08-04","2025-08-11","2025-08-18","2025-08-25","2025-09-01","2025-09-08","2025-09-15","2025-09-22","2025-09-29","2025-10-06","2025-10-13","2025-10-20","2025-10-27","2025-11-03","2025-11-10","2025-11-17","2025-11-24","2025-12-01","2025-12-08","2025-12-15","2025-12-22","2025-12-29","2026-01-05","2026-01-12","2026-01-19","2026-01-26","2026-02-02","2026-02-09","2026-02-16","2026-02-23","2026-03-02","2026-03-09","2026-03-16","2026-03-23","2026-03-30","2026-04-06","2026-04-13","2026-04-20","2026-04-27"],"prezzo":[0.68,0.68,0.68,0.68,0.68,0.67,0.66,0.66,0.66,0.66,0.65,0.65,0.65,0.65,0.64,0.65,0.65,0.64,0.65,0.66,0.66,0.66,0.66,0.67,0.68,0.68,0.68,0.68,0.68,0.67,0.68,0.68,0.68,0.68,0.68,0.69,0.69,0.69,0.69,0.7,0.71,0.71,0.71,0.71,0.71,0.7,0.7,0.7,0.67,0.67,0.66,0.66,0.66,0.66,0.66,0.66,0.66,0.66,0.66,0.66,0.66,0.66,0.66,0.65,0.65,0.65,0.66,0.65,0.65,0.65,0.65,0.65,0.64,0.64,0.64,0.64,0.62,0.62,0.62,0.62,0.61,0.61,0.61,0.61,0.61,0.6,0.6,0.6,0.6,0.61,0.61,0.61,0.61,0.61,0.61,0.61,0.61,0.61,0.62,0.62,0.63,0.64,0.64,0.64,0.64,0.64,0.63,0.63,0.63,0.62,0.62,0.62,0.62,0.61,0.6,0.6,0.6,0.6,0.6,0.59,0.59,0.59,0.59,0.59,0.59,0.59,0.59,0.59,0.59,0.59,0.59,0.59,0.59,0.6,0.59,0.59,0.59,0.59,0.59,0.59,0.59,0.59,0.59,0.59,0.59,0.59,0.6,0.6,0.61,0.61,0.62,0.62,0.62,0.63,0.63,0.64,0.64,0.64,0.64,0.65,0.65,0.65,0.66,0.66,0.66,0.66,0.66,0.66,0.66,0.66,0.66,0.66,0.66,0.66,0.66,0.66,0.67,0.67,0.67,0.67,0.68,0.69,0.69,0.69,0.7,0.7,0.7,0.7,0.71,0.71,0.71,0.72,0.78,0.82,0.83,0.83,0.83,0.83,0.84,0.84,0.83,0.82,0.82,0.82,0.82,0.82,0.82,0.82,0.82,0.82,0.82,0.82,0.82,0.85,0.87,0.88,0.84,0.83,0.84,0.84,0.84,0.84,0.84,0.83,0.83,0.83,0.83,0.83,0.83,0.83,0.83,0.83,0.83,0.82,0.82,0.81,0.8,0.81,0.8,0.8,0.8,0.8,0.8,0.8,0.79,0.79,0.79,0.78,0.78,0.78,0.77,0.77,0.78,0.78,0.77,0.78,0.78,0.81,0.8,0.8,0.8,0.79,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.79,0.79,0.78,0.77,0.77,0.77,0.76,0.76,0.76,0.75,0.74,0.73,0.73,0.72,0.72,0.71,0.71,0.71,0.71,0.71,0.72,0.71,0.71,0.71,0.71,0.72,0.72,0.72,0.72,0.72,0.73,0.73,0.73,0.73,0.72,0.73,0.73,0.72,0.72,0.73,0.73,0.72,0.72,0.72,0.72,0.72,0.72,0.72,0.72,0.72,0.72,0.72,0.72,0.72,0.72,0.72,0.72,0.72,0.72,0.72,0.72,0.72,0.72,0.71,0.71,0.71,0.72,0.72,0.72,0.72,0.72,0.72,0.73,0.72,0.72,0.72,0.72,0.72,0.72,0.72,0.73,0.73,0.73,0.73,0.73,0.73,0.74,0.74,0.74,0.74,0.74,0.74,0.74,0.74,0.74,0.74,0.74,0.74,0.74,0.75,0.74,0.74,0.74,0.74,0.74,0.74,0.74,0.74,0.74,0.74,0.72,0.72,0.72,0.72,0.72,0.71,0.71,0.71,0.71,0.7,0.7,0.7,0.7,0.7,0.71,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.69,0.69,0.69,0.69,0.69,0.69,0.69,0.7,0.69,0.7,0.69,0.69,0.69,0.69,0.69,0.69,0.7,0.71,0.72,0.69,0.66,0.73,0.8,0.8,0.81],"netto":[0.41,0.41,0.41,0.41,0.41,0.4,0.4,0.39,0.39,0.39,0.39,0.38,0.38,0.38,0.38,0.38,0.38,0.38,0.39,0.39,0.39,0.39,0.4,0.4,0.41,0.41,0.41,0.41,0.41,0.41,0.41,0.41,0.41,0.41,0.41,0.42,0.42,0.42,0.42,0.43,0.44,0.44,0.44,0.44,0.43,0.43,0.43,0.42,0.41,0.4,0.39,0.39,0.39,0.39,0.39,0.39,0.39,0.39,0.39,0.39,0.39,0.39,0.39,0.39,0.39,0.39,0.39,0.38,0.39,0.39,0.39,0.39,0.38,0.38,0.37,0.37,0.36,0.36,0.36,0.36,0.36,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.34,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.36,0.36,0.36,0.37,0.38,0.38,0.38,0.38,0.37,0.37,0.37,0.37,0.36,0.36,0.36,0.36,0.35,0.35,0.35,0.34,0.34,0.34,0.34,0.34,0.34,0.34,0.34,0.34,0.34,0.34,0.34,0.34,0.34,0.34,0.34,0.34,0.34,0.34,0.34,0.34,0.34,0.34,0.34,0.34,0.34,0.34,0.34,0.34,0.34,0.34,0.35,0.35,0.35,0.36,0.36,0.36,0.37,0.37,0.37,0.37,0.38,0.38,0.38,0.38,0.39,0.39,0.39,0.4,0.4,0.4,0.4,0.4,0.4,0.4,0.4,0.4,0.39,0.4,0.4,0.4,0.4,0.4,0.41,0.41,0.41,0.42,0.42,0.42,0.42,0.42,0.43,0.43,0.43,0.44,0.44,0.49,0.52,0.53,0.53,0.54,0.54,0.54,0.54,0.53,0.53,0.52,0.52,0.52,0.52,0.52,0.52,0.52,0.52,0.52,0.52,0.52,0.55,0.57,0.57,0.59,0.58,0.59,0.59,0.59,0.59,0.59,0.58,0.58,0.58,0.58,0.58,0.58,0.58,0.58,0.58,0.58,0.57,0.57,0.56,0.56,0.56,0.55,0.56,0.56,0.56,0.55,0.55,0.55,0.55,0.54,0.54,0.54,0.54,0.53,0.53,0.52,0.52,0.51,0.52,0.52,0.52,0.51,0.51,0.51,0.5,0.51,0.51,0.51,0.51,0.51,0.51,0.5,0.5,0.5,0.5,0.49,0.49,0.48,0.48,0.47,0.47,0.47,0.46,0.45,0.45,0.44,0.44,0.44,0.43,0.43,0.43,0.43,0.44,0.43,0.43,0.44,0.44,0.44,0.44,0.44,0.45,0.45,0.45,0.45,0.45,0.45,0.45,0.45,0.45,0.44,0.44,0.45,0.45,0.44,0.44,0.44,0.44,0.45,0.45,0.45,0.45,0.44,0.44,0.44,0.45,0.45,0.44,0.44,0.44,0.44,0.44,0.44,0.44,0.44,0.44,0.44,0.44,0.44,0.44,0.45,0.44,0.44,0.44,0.44,0.45,0.45,0.44,0.44,0.44,0.44,0.44,0.45,0.45,0.45,0.45,0.45,0.45,0.45,0.46,0.46,0.46,0.46,0.46,0.46,0.46,0.46,0.46,0.46,0.46,0.46,0.46,0.46,0.46,0.46,0.46,0.46,0.46,0.46,0.46,0.46,0.46,0.46,0.44,0.44,0.44,0.44,0.44,0.43,0.43,0.43,0.43,0.43,0.43,0.43,0.43,0.43,0.43,0.43,0.43,0.43,0.42,0.42,0.42,0.42,0.42,0.42,0.42,0.42,0.42,0.42,0.42,0.42,0.42,0.42,0.42,0.42,0.42,0.42,0.42,0.42,0.42,0.42,0.42,0.42,0.42,0.44,0.44,0.47,0.45,0.5,0.56,0.57,0.57],"acc":[0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.12,0.12,0.12,0.12,0.12,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.09,0.09,0.09,0.09,0.09,0.09],"iva":[0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.13,0.12,0.12,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.12,0.12,0.12,0.12,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.14,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.16,0.16,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.14,0.15,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.15,0.14,0.14,0.14,0.14,0.14,0.14,0.15,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.12,0.13,0.12,0.13,0.12,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.12,0.12,0.13,0.14,0.14,0.15]}},"reg":[["Abruzzo","Ben",1,0,0,11247.5,6328],["Abruzzo","Ben",1,0,1,15775.7,9679],["Abruzzo","Ben",1,1,0,410.5,206],["Abruzzo","Ben",1,1,1,500.0,288],["Abruzzo","Ben",2,0,0,10155.1,5646],["Abruzzo","Ben",2,0,1,14445.9,8754],["Abruzzo","Ben",2,1,0,404.3,201],["Abruzzo","Ben",2,1,1,481.0,275],["Abruzzo","Ben",3,0,0,13432.2,7105],["Abruzzo","Ben",3,0,1,18809.4,10713],["Abruzzo","Ben",3,1,0,606.4,294],["Abruzzo","Ben",3,1,1,691.6,380],["Abruzzo","GPL",1,0,0,1332.7,1928],["Abruzzo","GPL",1,0,1,22.4,31],["Abruzzo","GPL",1,1,0,235.3,279],["Abruzzo","GPL",2,0,0,1159.4,1678],["Abruzzo","GPL",2,0,1,33.7,47],["Abruzzo","GPL",2,1,0,221.4,261],["Abruzzo","GPL",3,0,0,1518.7,2204],["Abruzzo","GPL",3,0,1,46.3,65],["Abruzzo","GPL",3,1,0,288.4,354],["Abruzzo","Gas",1,0,0,11495.1,6316],["Abruzzo","Gas",1,0,1,16203.5,9665],["Abruzzo","Gas",1,1,0,420.9,206],["Abruzzo","Gas",1,1,1,510.5,288],["Abruzzo","Gas",2,0,0,10467.8,5644],["Abruzzo","Gas",2,0,1,14950.4,8754],["Abruzzo","Gas",2,1,0,405.4,196],["Abruzzo","Gas",2,1,1,485.3,271],["Abruzzo","Gas",3,0,0,14973.6,7113],["Abruzzo","Gas",3,0,1,21141.1,10724],["Abruzzo","Gas",3,1,0,665.1,291],["Abruzzo","Gas",3,1,1,772.1,379],["Basilicata","Ben",1,0,0,4347.4,2416],["Basilicata","Ben",1,0,1,5307.9,3179],["Basilicata","Ben",1,1,0,31.2,16],["Basilicata","Ben",1,1,1,27.8,16],["Basilicata","Ben",2,0,0,3905.6,2155],["Basilicata","Ben",2,0,1,4768.5,2831],["Basilicata","Ben",2,1,0,25.6,13],["Basilicata","Ben",2,1,1,22.8,13],["Basilicata","Ben",3,0,0,5413.4,2833],["Basilicata","Ben",3,0,1,6615.8,3694],["Basilicata","Ben",3,1,0,62.7,30],["Basilicata","Ben",3,1,1,56.5,30],["Basilicata","GPL",1,0,0,497.8,747],["Basilicata","GPL",1,0,1,37.3,51],["Basilicata","GPL",1,1,0,12.8,16],["Basilicata","GPL",2,0,0,451.9,679],["Basilicata","GPL",2,0,1,30.0,41],["Basilicata","GPL",2,1,0,10.4,13],["Basilicata","GPL",3,0,0,604.4,901],["Basilicata","GPL",3,0,1,39.5,54],["Basilicata","GPL",3,1,0,23.3,30],["Basilicata","Gas",1,0,0,4379.7,2413],["Basilicata","Gas",1,0,1,5347.8,3175],["Basilicata","Gas",1,1,0,31.7,16],["Basilicata","Gas",1,1,1,28.2,16],["Basilicata","Gas",2,0,0,3986.4,2155],["Basilicata","Gas",2,0,1,4868.3,2831],["Basilicata","Gas",2,1,0,26.0,13],["Basilicata","Gas",2,1,1,23.4,13],["Basilicata","Gas",3,0,0,5975.3,2829],["Basilicata","Gas",3,0,1,7332.4,3687],["Basilicata","Gas",3,1,0,69.4,30],["Basilicata","Gas",3,1,1,63.4,30],["Calabria","Ben",1,0,0,15077.6,8272],["Calabria","Ben",1,0,1,21240.0,12771],["Calabria","Ben",1,1,0,514.0,256],["Calabria","Ben",1,1,1,453.6,256],["Calabria","Ben",2,0,0,13729.7,7463],["Calabria","Ben",2,0,1,19333.4,11494],["Calabria","Ben",2,1,0,479.0,237],["Calabria","Ben",2,1,1,423.3,237],["Calabria","Ben",3,0,0,17584.8,9043],["Calabria","Ben",3,0,1,24670.6,13733],["Calabria","Ben",3,1,0,598.9,285],["Calabria","Ben",3,1,1,532.7,285],["Calabria","GPL",1,0,0,1436.5,1982],["Calabria","GPL",1,0,1,70.3,95],["Calabria","GPL",1,1,0,101.3,120],["Calabria","GPL",2,0,0,1318.2,1818],["Calabria","GPL",2,0,1,45.2,61],["Calabria","GPL",2,1,0,94.8,112],["Calabria","GPL",3,0,0,1588.7,2180],["Calabria","GPL",3,0,1,66.8,89],["Calabria","GPL",3,1,0,111.1,131],["Calabria","Gas",1,0,0,15168.9,8251],["Calabria","Gas",1,0,1,21529.5,12790],["Calabria","Gas",1,1,0,515.0,256],["Calabria","Gas",1,1,1,453.6,256],["Calabria","Gas",2,0,0,13931.6,7450],["Calabria","Gas",2,0,1,19737.2,11514],["Calabria","Gas",2,1,0,481.9,237],["Calabria","Gas",2,1,1,425.6,237],["Calabria","Gas",3,0,0,19369.5,9029],["Calabria","Gas",3,0,1,27519.0,13752],["Calabria","Gas",3,1,0,647.6,285],["Calabria","Gas",3,1,1,580.3,285],["Campania","Ben",1,0,0,32122.1,18295],["Campania","Ben",1,0,1,35672.8,21741],["Campania","Ben",1,1,0,941.4,481],["Campania","Ben",1,1,1,916.0,528],["Campania","Ben",2,0,0,29040.3,16459],["Campania","Ben",2,0,1,32400.5,19610],["Campania","Ben",2,1,0,866.0,439],["Campania","Ben",2,1,1,838.8,480],["Campania","Ben",3,0,0,42243.3,22540],["Campania","Ben",3,0,1,46584.3,26288],["Campania","Ben",3,1,0,1197.2,580],["Campania","Ben",3,1,1,1168.0,633],["Campania","GPL",1,0,0,3450.7,5381],["Campania","GPL",1,0,1,152.4,243],["Campania","GPL",1,1,0,232.1,286],["Campania","GPL",2,0,0,3088.9,4815],["Campania","GPL",2,0,1,130.4,208],["Campania","GPL",2,1,0,191.8,236],["Campania","GPL",3,0,0,4249.0,6522],["Campania","GPL",3,0,1,191.8,296],["Campania","GPL",3,1,0,244.6,305],["Campania","Gas",1,0,0,32087.2,18151],["Campania","Gas",1,0,1,35874.1,21689],["Campania","Gas",1,1,0,951.5,481],["Campania","Gas",1,1,1,927.0,528],["Campania","Gas",2,0,0,29367.8,16332],["Campania","Gas",2,0,1,32966.2,19569],["Campania","Gas",2,1,0,877.6,437],["Campania","Gas",2,1,1,854.1,479],["Campania","Gas",3,0,0,46690.3,22393],["Campania","Gas",3,0,1,52047.0,26241],["Campania","Gas",3,1,0,1322.8,583],["Campania","Gas",3,1,1,1304.5,638],["Emilia-Romagna","Ben",1,0,0,29825.8,16658],["Emilia-Romagna","Ben",1,0,1,51071.9,31302],["Emilia-Romagna","Ben",1,1,0,1428.4,704],["Emilia-Romagna","Ben",1,1,1,1283.0,736],["Emilia-Romagna","Ben",2,0,0,26950.1,14926],["Emilia-Romagna","Ben",2,0,1,46249.5,28096],["Emilia-Romagna","Ben",2,1,0,1342.8,658],["Emilia-Romagna","Ben",2,1,1,1218.6,693],["Emilia-Romagna","Ben",3,0,0,33345.0,17472],["Emilia-Romagna","Ben",3,0,1,58350.4,33099],["Emilia-Romagna","Ben",3,1,0,1661.3,780],["Emilia-Romagna","Ben",3,1,1,1521.2,823],["Emilia-Romagna","GPL",1,0,0,5692.4,8614],["Emilia-Romagna","GPL",1,0,1,52.8,78],["Emilia-Romagna","GPL",1,1,0,538.6,647],["Emilia-Romagna","GPL",1,1,1,11.3,12],["Emilia-Romagna","GPL",2,0,0,5061.2,7618],["Emilia-Romagna","GPL",2,0,1,68.5,101],["Emilia-Romagna","GPL",2,1,0,501.9,602],["Emilia-Romagna","GPL",2,1,1,11.4,12],["Emilia-Romagna","GPL",3,0,0,6005.8,9008],["Emilia-Romagna","GPL",3,0,1,77.8,115],["Emilia-Romagna","GPL",3,1,0,578.4,694],["Emilia-Romagna","GPL",3,1,1,12.6,14],["Emilia-Romagna","Gas",1,0,0,29934.6,16425],["Emilia-Romagna","Gas",1,0,1,51449.8,30876],["Emilia-Romagna","Gas",1,1,0,1451.4,703],["Emilia-Romagna","Gas",1,1,1,1309.6,736],["Emilia-Romagna","Gas",2,0,0,27530.1,14796],["Emilia-Romagna","Gas",2,0,1,47376.4,27834],["Emilia-Romagna","Gas",2,1,0,1372.4,658],["Emilia-Romagna","Gas",2,1,1,1251.7,693],["Emilia-Romagna","Gas",3,0,0,36912.9,17350],["Emilia-Romagna","Gas",3,0,1,65199.0,32835],["Emilia-Romagna","Gas",3,1,0,1832.5,783],["Emilia-Romagna","Gas",3,1,1,1703.6,827],["Friuli Venezia Giulia","Ben",1,0,0,7356.6,4123],["Friuli Venezia Giulia","Ben",1,0,1,12811.8,7765],["Friuli Venezia Giulia","Ben",1,1,0,339.6,171],["Friuli Venezia Giulia","Ben",1,1,1,302.7,171],["Friuli Venezia Giulia","Ben",2,0,0,6825.6,3809],["Friuli Venezia Giulia","Ben",2,0,1,11875.7,7152],["Friuli Venezia Giulia","Ben",2,1,0,318.2,157],["Friuli Venezia Giulia","Ben",2,1,1,286.3,158],["Friuli Venezia Giulia","Ben",3,0,0,8399.0,4459],["Friuli Venezia Giulia","Ben",3,0,1,14867.3,8406],["Friuli Venezia Giulia","Ben",3,1,0,454.2,216],["Friuli Venezia Giulia","Ben",3,1,1,410.7,216],["Friuli Venezia Giulia","GPL",1,0,0,791.4,1182],["Friuli Venezia Giulia","GPL",1,0,1,56.2,81],["Friuli Venezia Giulia","GPL",1,1,0,39.2,51],["Friuli Venezia Giulia","GPL",2,0,0,708.8,1055],["Friuli Venezia Giulia","GPL",2,0,1,38.0,55],["Friuli Venezia Giulia","GPL",2,1,0,34.6,45],["Friuli Venezia Giulia","GPL",3,0,0,897.2,1332],["Friuli Venezia Giulia","GPL",3,0,1,47.6,69],["Friuli Venezia Giulia","GPL",3,1,0,44.4,57],["Friuli Venezia Giulia","Gas",1,0,0,7370.8,4051],["Friuli Venezia Giulia","Gas",1,0,1,12876.2,7645],["Friuli Venezia Giulia","Gas",1,1,0,349.6,171],["Friuli Venezia Giulia","Gas",1,1,1,311.5,171],["Friuli Venezia Giulia","Gas",2,0,0,6959.2,3752],["Friuli Venezia Giulia","Gas",2,0,1,12145.6,7060],["Friuli Venezia Giulia","Gas",2,1,0,326.6,156],["Friuli Venezia Giulia","Gas",2,1,1,292.8,156],["Friuli Venezia Giulia","Gas",3,0,0,9280.9,4403],["Friuli Venezia Giulia","Gas",3,0,1,16594.8,8316],["Friuli Venezia Giulia","Gas",3,1,0,506.5,217],["Friuli Venezia Giulia","Gas",3,1,1,462.9,217],["Lazio","Ben",1,0,0,41312.1,23255],["Lazio","Ben",1,0,1,53321.5,32889],["Lazio","Ben",1,1,0,1515.9,779],["Lazio","Ben",1,1,1,1457.5,863],["Lazio","Ben",2,0,0,37486.5,20940],["Lazio","Ben",2,0,1,48553.8,29668],["Lazio","Ben",2,1,0,1364.4,693],["Lazio","Ben",2,1,1,1311.8,766],["Lazio","Ben",3,0,0,49273.5,25909],["Lazio","Ben",3,0,1,63797.5,36338],["Lazio","Ben",3,1,0,1635.8,798],["Lazio","Ben",3,1,1,1605.0,886],["Lazio","GPL",1,0,0,4902.8,7409],["Lazio","GPL",1,0,1,97.1,145],["Lazio","GPL",1,1,0,478.3,599],["Lazio","GPL",2,0,0,4355.9,6577],["Lazio","GPL",2,0,1,49.5,74],["Lazio","GPL",2,1,0,427.3,534],["Lazio","GPL",3,0,0,5459.4,8209],["Lazio","GPL",3,0,1,86.4,129],["Lazio","GPL",3,1,0,495.2,632],["Lazio","Gas",1,0,0,42144.6,23198],["Lazio","Gas",1,0,1,54223.1,32639],["Lazio","Gas",1,1,0,1553.1,779],["Lazio","Gas",1,1,1,1497.8,863],["Lazio","Gas",2,0,0,38596.6,20916],["Lazio","Gas",2,0,1,49803.2,29474],["Lazio","Gas",2,1,0,1401.5,693],["Lazio","Gas",2,1,1,1353.3,765],["Lazio","Gas",3,0,0,54877.4,25879],["Lazio","Gas",3,0,1,71306.2,36125],["Lazio","Gas",3,1,0,1807.2,798],["Lazio","Gas",3,1,1,1790.6,885],["Liguria","Ben",1,0,0,9190.0,5045],["Liguria","Ben",1,0,1,13472.0,8159],["Liguria","Ben",1,1,0,749.2,379],["Liguria","Ben",1,1,1,836.2,488],["Liguria","Ben",2,0,0,8333.8,4531],["Liguria","Ben",2,0,1,12342.2,7379],["Liguria","Ben",2,1,0,772.6,390],["Liguria","Ben",2,1,1,838.6,486],["Liguria","Ben",3,0,0,9781.4,5051],["Liguria","Ben",3,0,1,15515.2,8724],["Liguria","Ben",3,1,0,996.7,481],["Liguria","Ben",3,1,1,1107.1,602],["Liguria","GPL",1,0,0,386.4,497],["Liguria","GPL",1,0,1,16.2,20],["Liguria","GPL",1,1,0,96.6,114],["Liguria","GPL",2,0,0,342.3,444],["Liguria","GPL",2,0,1,16.2,20],["Liguria","GPL",2,1,0,89.7,106],["Liguria","GPL",3,0,0,412.9,537],["Liguria","GPL",3,0,1,24.9,31],["Liguria","GPL",3,1,0,108.5,132],["Liguria","Gas",1,0,0,9245.9,4965],["Liguria","Gas",1,0,1,13740.2,8105],["Liguria","Gas",1,1,0,768.6,379],["Liguria","Gas",1,1,1,857.0,488],["Liguria","Gas",2,0,0,8476.3,4470],["Liguria","Gas",2,0,1,12709.3,7343],["Liguria","Gas",2,1,0,796.3,391],["Liguria","Gas",2,1,1,864.0,486],["Liguria","Gas",3,0,0,10724.1,4996],["Liguria","Gas",3,0,1,17354.7,8698],["Liguria","Gas",3,1,0,1099.8,481],["Liguria","Gas",3,1,1,1233.0,600],["Lombardia","Ben",1,0,0,54710.7,30818],["Lombardia","Ben",1,0,1,83849.7,51615],["Lombardia","Ben",1,1,0,1491.4,739],["Lombardia","Ben",1,1,1,1635.4,939],["Lombardia","Ben",2,0,0,49857.7,27807],["Lombardia","Ben",2,0,1,76296.7,46354],["Lombardia","Ben",2,1,0,1364.0,669],["Lombardia","Ben",2,1,1,1515.6,855],["Lombardia","Ben",3,0,0,60574.4,31828],["Lombardia","Ben",3,0,1,95255.5,53964],["Lombardia","Ben",3,1,0,1748.6,817],["Lombardia","Ben",3,1,1,1982.9,1061],["Lombardia","GPL",1,0,0,5203.2,7845],["Lombardia","GPL",1,0,1,68.3,105],["Lombardia","GPL",1,1,0,508.9,620],["Lombardia","GPL",2,0,0,4710.2,7070],["Lombardia","GPL",2,0,1,63.6,98],["Lombardia","GPL",2,1,0,471.5,572],["Lombardia","GPL",3,0,0,5591.4,8381],["Lombardia","GPL",3,0,1,73.6,111],["Lombardia","GPL",3,1,0,573.2,704],["Lombardia","Gas",1,0,0,55110.1,30365],["Lombardia","Gas",1,0,1,84214.7,50589],["Lombardia","Gas",1,1,0,1524.0,739],["Lombardia","Gas",1,1,1,1674.6,939],["Lombardia","Gas",2,0,0,50758.5,27401],["Lombardia","Gas",2,0,1,77403.8,45440],["Lombardia","Gas",2,1,0,1395.9,669],["Lombardia","Gas",2,1,1,1554.5,855],["Lombardia","Gas",3,0,0,66851.0,31462],["Lombardia","Gas",3,0,1,105795.0,53101],["Lombardia","Gas",3,1,0,1914.6,817],["Lombardia","Gas",3,1,1,2196.0,1060],["Marche","Ben",1,0,0,14446.0,8066],["Marche","Ben",1,0,1,22478.9,13862],["Marche","Ben",1,1,0,429.4,212],["Marche","Ben",1,1,1,444.8,253],["Marche","Ben",2,0,0,13040.9,7221],["Marche","Ben",2,0,1,20362.3,12451],["Marche","Ben",2,1,0,365.9,179],["Marche","Ben",2,1,1,385.2,217],["Marche","Ben",3,0,0,16352.2,8583],["Marche","Ben",3,0,1,25667.6,14715],["Marche","Ben",3,1,0,458.1,216],["Marche","Ben",3,1,1,474.9,258],["Marche","GPL",1,0,0,2619.6,3749],["Marche","GPL",1,1,0,181.5,214],["Marche","GPL",1,1,1,11.2,14],["Marche","GPL",2,0,0,2303.2,3299],["Marche","GPL",2,1,0,152.8,179],["Marche","GPL",2,1,1,8.0,10],["Marche","GPL",3,0,0,2791.4,4064],["Marche","GPL",3,1,0,172.4,208],["Marche","GPL",3,1,1,16.2,21],["Marche","Gas",1,0,0,14594.7,7989],["Marche","Gas",1,0,1,22774.2,13753],["Marche","Gas",1,1,0,439.8,212],["Marche","Gas",1,1,1,456.8,253],["Marche","Gas",2,0,0,13302.0,7158],["Marche","Gas",2,0,1,20868.4,12378],["Marche","Gas",2,1,0,378.9,179],["Marche","Gas",2,1,1,398.0,217],["Marche","Gas",3,0,0,18103.6,8525],["Marche","Gas",3,0,1,28765.1,14652],["Marche","Gas",3,1,0,510.4,219],["Marche","Gas",3,1,1,538.7,262],["Molise","Ben",1,0,0,2812.3,1571],["Molise","Ben",1,0,1,4072.7,2477],["Molise","Ben",1,1,0,65.0,34],["Molise","Ben",1,1,1,59.7,35],["Molise","Ben",2,0,0,2572.1,1418],["Molise","Ben",2,0,1,3773.1,2268],["Molise","Ben",2,1,0,71.2,37],["Molise","Ben",2,1,1,68.5,40],["Molise","Ben",3,0,0,3318.1,1732],["Molise","Ben",3,0,1,4801.0,2711],["Molise","Ben",3,1,0,99.7,49],["Molise","Ben",3,1,1,92.3,50],["Molise","GPL",1,0,0,281.9,406],["Molise","GPL",1,0,1,13.3,19],["Molise","GPL",1,1,0,28.3,34],["Molise","GPL",2,0,0,265.1,382],["Molise","GPL",2,0,1,12.6,18],["Molise","GPL",2,1,0,27.5,33],["Molise","GPL",3,0,0,347.8,503],["Molise","GPL",3,0,1,13.1,19],["Molise","GPL",3,1,0,33.7,43],["Molise","Gas",1,0,0,2975.7,1634],["Molise","Gas",1,0,1,4148.6,2477],["Molise","Gas",1,1,0,67.5,34],["Molise","Gas",1,1,1,62.2,35],["Molise","Gas",2,0,0,2711.7,1458],["Molise","Gas",2,0,1,3872.8,2269],["Molise","Gas",2,1,0,67.8,34],["Molise","Gas",2,1,1,60.6,34],["Molise","Gas",3,0,0,3790.0,1776],["Molise","Gas",3,0,1,5399.9,2716],["Molise","Gas",3,1,0,116.8,52],["Molise","Gas",3,1,1,106.9,52],["Piemonte","Ben",1,0,0,25213.2,14071],["Piemonte","Ben",1,0,1,46738.2,28800],["Piemonte","Ben",1,1,0,1544.0,767],["Piemonte","Ben",1,1,1,1543.1,881],["Piemonte","Ben",2,0,0,22751.0,12591],["Piemonte","Ben",2,0,1,42467.1,25847],["Piemonte","Ben",2,1,0,1450.4,715],["Piemonte","Ben",2,1,1,1458.0,824],["Piemonte","Ben",3,0,0,28022.9,14666],["Piemonte","Ben",3,0,1,55570.9,31563],["Piemonte","Ben",3,1,0,1993.5,946],["Piemonte","Ben",3,1,1,2010.0,1080],["Piemonte","GPL",1,0,0,3669.4,5541],["Piemonte","GPL",1,0,1,138.9,209],["Piemonte","GPL",1,1,0,437.6,518],["Piemonte","GPL",2,0,0,3265.5,4929],["Piemonte","GPL",2,0,1,92.8,140],["Piemonte","GPL",2,1,0,417.9,497],["Piemonte","GPL",3,0,0,4166.5,6323],["Piemonte","GPL",3,0,1,127.2,195],["Piemonte","GPL",3,1,0,550.3,663],["Piemonte","Gas",1,0,0,25691.6,14006],["Piemonte","Gas",1,0,1,47825.5,28700],["Piemonte","Gas",1,1,0,1632.8,797],["Piemonte","Gas",1,1,1,1577.8,880],["Piemonte","Gas",2,0,0,23453.9,12548],["Piemonte","Gas",2,0,1,43886.4,25782],["Piemonte","Gas",2,1,0,1542.1,743],["Piemonte","Gas",2,1,1,1496.6,822],["Piemonte","Gas",3,0,0,31195.5,14621],["Piemonte","Gas",3,0,1,62564.6,31454],["Piemonte","Gas",3,1,0,2255.9,980],["Piemonte","Gas",3,1,1,2226.1,1079],["Puglia","Ben",1,0,0,29605.1,16151],["Puglia","Ben",1,0,1,39572.4,23868],["Puglia","Ben",1,1,0,430.2,224],["Puglia","Ben",1,1,1,382.3,224],["Puglia","Ben",2,0,0,26805.1,14547],["Puglia","Ben",2,0,1,36148.0,21670],["Puglia","Ben",2,1,0,436.4,224],["Puglia","Ben",2,1,1,395.7,228],["Puglia","Ben",3,0,0,34809.8,17957],["Puglia","Ben",3,0,1,47124.8,26505],["Puglia","Ben",3,1,0,614.3,298],["Puglia","Ben",3,1,1,554.1,299],["Puglia","GPL",1,0,0,3629.0,5583],["Puglia","GPL",1,0,1,56.5,88],["Puglia","GPL",1,1,0,150.5,184],["Puglia","GPL",2,0,0,3315.5,5101],["Puglia","GPL",2,0,1,45.9,72],["Puglia","GPL",2,1,0,133.1,163],["Puglia","GPL",3,0,0,4091.7,6289],["Puglia","GPL",3,0,1,93.4,146],["Puglia","GPL",3,1,0,157.8,199],["Puglia","Gas",1,0,0,29637.8,16078],["Puglia","Gas",1,0,1,39840.8,23851],["Puglia","Gas",1,1,0,440.8,224],["Puglia","Gas",1,1,1,393.0,224],["Puglia","Gas",2,0,0,27121.0,14498],["Puglia","Gas",2,0,1,36760.9,21668],["Puglia","Gas",2,1,0,423.7,211],["Puglia","Gas",2,1,1,380.7,212],["Puglia","Gas",3,0,0,38310.8,17899],["Puglia","Gas",3,0,1,52509.4,26471],["Puglia","Gas",3,1,0,670.2,294],["Puglia","Gas",3,1,1,615.8,297],["Sardegna","Ben",1,0,0,14315.3,7970],["Sardegna","Ben",1,0,1,18123.6,11053],["Sardegna","Ben",2,0,0,13178.7,7256],["Sardegna","Ben",2,0,1,16658.5,10028],["Sardegna","Ben",3,0,0,16311.7,8539],["Sardegna","Ben",3,0,1,21090.4,11957],["Sardegna","GPL",1,0,0,1115.4,1425],["Sardegna","GPL",1,0,1,38.9,39],["Sardegna","GPL",2,0,0,1011.5,1288],["Sardegna","GPL",2,0,1,16.4,18],["Sardegna","GPL",3,0,0,1220.2,1569],["Sardegna","GPL",3,0,1,12.7,16],["Sardegna","Gas",1,0,0,14645.9,7957],["Sardegna","Gas",1,0,1,18613.6,11040],["Sardegna","Gas",2,0,0,13584.1,7244],["Sardegna","Gas",2,0,1,17211.5,10015],["Sardegna","Gas",3,0,0,18060.7,8503],["Sardegna","Gas",3,0,1,23628.8,11922],["Sicilia","Ben",1,0,0,42083.7,23049],["Sicilia","Ben",1,0,1,42720.4,25630],["Sicilia","Ben",1,1,0,716.6,361],["Sicilia","Ben",1,1,1,623.9,361],["Sicilia","Ben",2,0,0,37441.8,20468],["Sicilia","Ben",2,0,1,38463.2,23005],["Sicilia","Ben",2,1,0,652.7,326],["Sicilia","Ben",2,1,1,568.3,326],["Sicilia","Ben",3,0,0,48150.0,24903],["Sicilia","Ben",3,0,1,49794.5,27891],["Sicilia","Ben",3,1,0,810.3,392],["Sicilia","Ben",3,1,1,717.6,392],["Sicilia","GPL",1,0,0,2537.3,3380],["Sicilia","GPL",1,0,1,255.6,340],["Sicilia","GPL",1,1,0,196.7,252],["Sicilia","GPL",2,0,0,2261.3,3011],["Sicilia","GPL",2,0,1,209.1,279],["Sicilia","GPL",2,1,0,176.8,227],["Sicilia","GPL",3,0,0,2831.1,3813],["Sicilia","GPL",3,0,1,248.8,331],["Sicilia","GPL",3,1,0,212.5,281],["Sicilia","Gas",1,0,0,42319.6,23049],["Sicilia","Gas",1,0,1,42952.7,25585],["Sicilia","Gas",1,1,0,723.4,361],["Sicilia","Gas",1,1,1,648.7,373],["Sicilia","Gas",2,0,0,38149.6,20519],["Sicilia","Gas",2,0,1,39176.1,23016],["Sicilia","Gas",2,1,0,666.4,326],["Sicilia","Gas",2,1,1,599.4,337],["Sicilia","Gas",3,0,0,53808.5,25116],["Sicilia","Gas",3,0,1,55973.6,28062],["Sicilia","Gas",3,1,0,889.2,392],["Sicilia","Gas",3,1,1,819.5,404],["Toscana","Ben",1,0,0,33594.9,18606],["Toscana","Ben",1,0,1,45167.1,27838],["Toscana","Ben",1,1,0,808.0,402],["Toscana","Ben",1,1,1,869.7,505],["Toscana","Ben",2,0,0,30251.2,16560],["Toscana","Ben",2,0,1,40989.1,24907],["Toscana","Ben",2,1,0,758.2,373],["Toscana","Ben",2,1,1,827.2,474],["Toscana","Ben",3,0,0,37432.4,19420],["Toscana","Ben",3,0,1,51776.2,29435],["Toscana","Ben",3,1,0,960.9,456],["Toscana","Ben",3,1,1,1060.7,578],["Toscana","GPL",1,0,0,4076.2,5964],["Toscana","GPL",1,0,1,14.7,21],["Toscana","GPL",1,1,0,349.0,412],["Toscana","GPL",2,0,0,3506.9,5133],["Toscana","GPL",2,0,1,23.6,35],["Toscana","GPL",2,1,0,325.1,384],["Toscana","GPL",3,0,0,4181.0,6148],["Toscana","GPL",3,0,1,45.4,69],["Toscana","GPL",3,1,0,369.0,446],["Toscana","Gas",1,0,0,34396.8,18580],["Toscana","Gas",1,0,1,46444.8,27811],["Toscana","Gas",1,1,0,824.0,401],["Toscana","Gas",1,1,1,892.3,504],["Toscana","Gas",2,0,0,31188.5,16581],["Toscana","Gas",2,0,1,42362.9,24913],["Toscana","Gas",2,1,0,776.2,372],["Toscana","Gas",2,1,1,850.1,472],["Toscana","Gas",3,0,0,41807.0,19489],["Toscana","Gas",3,0,1,58344.8,29464],["Toscana","Gas",3,1,0,1061.3,458],["Toscana","Gas",3,1,1,1185.3,578],["Trentino-Alto Adige","Ben",1,0,0,7361.8,4099],["Trentino-Alto Adige","Ben",1,0,1,11576.5,6902],["Trentino-Alto Adige","Ben",1,1,0,457.4,218],["Trentino-Alto Adige","Ben",1,1,1,404.0,234],["Trentino-Alto Adige","Ben",2,0,0,6669.3,3687],["Trentino-Alto Adige","Ben",2,0,1,10486.0,6191],["Trentino-Alto Adige","Ben",2,1,0,422.1,201],["Trentino-Alto Adige","Ben",2,1,1,376.4,216],["Trentino-Alto Adige","Ben",3,0,0,8008.2,4234],["Trentino-Alto Adige","Ben",3,0,1,13071.0,7301],["Trentino-Alto Adige","Ben",3,1,0,505.1,231],["Trentino-Alto Adige","Ben",3,1,1,499.3,268],["Trentino-Alto Adige","GPL",1,0,0,713.4,966],["Trentino-Alto Adige","GPL",1,0,1,49.0,65],["Trentino-Alto Adige","GPL",1,1,0,55.4,62],["Trentino-Alto Adige","GPL",2,0,0,633.7,857],["Trentino-Alto Adige","GPL",2,0,1,43.7,58],["Trentino-Alto Adige","GPL",2,1,0,50.1,56],["Trentino-Alto Adige","GPL",3,0,0,691.6,942],["Trentino-Alto Adige","GPL",3,0,1,64.0,87],["Trentino-Alto Adige","GPL",3,1,0,53.8,60],["Trentino-Alto Adige","Gas",1,0,0,7289.6,3951],["Trentino-Alto Adige","Gas",1,0,1,11448.0,6648],["Trentino-Alto Adige","Gas",1,1,0,463.1,218],["Trentino-Alto Adige","Gas",1,1,1,414.5,234],["Trentino-Alto Adige","Gas",2,0,0,6656.6,3544],["Trentino-Alto Adige","Gas",2,0,1,10463.6,5952],["Trentino-Alto Adige","Gas",2,1,0,429.2,201],["Trentino-Alto Adige","Gas",2,1,1,391.0,216],["Trentino-Alto Adige","Gas",3,0,0,8679.4,4112],["Trentino-Alto Adige","Gas",3,0,1,14120.3,7021],["Trentino-Alto Adige","Gas",3,1,0,545.4,231],["Trentino-Alto Adige","Gas",3,1,1,550.2,269],["Umbria","Ben",1,0,0,8157.8,4575],["Umbria","Ben",1,0,1,11667.0,7155],["Umbria","Ben",1,1,0,102.0,49],["Umbria","Ben",1,1,1,135.2,79],["Umbria","Ben",2,0,0,7384.7,4106],["Umbria","Ben",2,0,1,10712.6,6504],["Umbria","Ben",2,1,0,72.9,36],["Umbria","Ben",2,1,1,121.0,70],["Umbria","Ben",3,0,0,10000.4,5282],["Umbria","Ben",3,0,1,14369.8,8194],["Umbria","Ben",3,1,0,71.2,35],["Umbria","Ben",3,1,1,145.0,80],["Umbria","GPL",1,0,0,965.8,1402],["Umbria","GPL",1,1,0,16.3,18],["Umbria","GPL",2,0,0,888.8,1292],["Umbria","GPL",2,1,0,13.3,15],["Umbria","GPL",3,0,0,1163.5,1715],["Umbria","GPL",3,1,0,18.3,22],["Umbria","Gas",1,0,0,8274.3,4537],["Umbria","Gas",1,0,1,11812.6,7066],["Umbria","Gas",1,1,0,102.9,49],["Umbria","Gas",1,1,1,138.6,79],["Umbria","Gas",2,0,0,7545.0,4074],["Umbria","Gas",2,0,1,10928.2,6424],["Umbria","Gas",2,1,0,74.8,36],["Umbria","Gas",2,1,1,124.6,70],["Umbria","Gas",3,0,0,11059.8,5250],["Umbria","Gas",3,0,1,15992.0,8108],["Umbria","Gas",3,1,0,78.1,35],["Umbria","Gas",3,1,1,162.7,80],["Valle d'Aosta","Ben",1,0,0,1262.5,683],["Valle d'Aosta","Ben",1,0,1,1872.7,1121],["Valle d'Aosta","Ben",1,1,0,122.5,60],["Valle d'Aosta","Ben",1,1,1,163.1,91],["Valle d'Aosta","Ben",2,0,0,1139.7,611],["Valle d'Aosta","Ben",2,0,1,1692.7,998],["Valle d'Aosta","Ben",2,1,0,92.6,45],["Valle d'Aosta","Ben",2,1,1,130.9,73],["Valle d'Aosta","Ben",3,0,0,1402.1,725],["Valle d'Aosta","Ben",3,0,1,2348.1,1313],["Valle d'Aosta","Ben",3,1,0,124.8,59],["Valle d'Aosta","Ben",3,1,1,163.9,89],["Valle d'Aosta","GPL",1,0,0,65.9,83],["Valle d'Aosta","GPL",1,1,0,27.9,31],["Valle d'Aosta","GPL",2,0,0,53.0,67],["Valle d'Aosta","GPL",2,1,0,25.2,28],["Valle d'Aosta","GPL",3,0,0,73.3,92],["Valle d'Aosta","GPL",3,1,0,26.9,29],["Valle d'Aosta","Gas",1,0,0,1297.0,681],["Valle d'Aosta","Gas",1,0,1,1908.6,1109],["Valle d'Aosta","Gas",1,1,0,125.0,60],["Valle d'Aosta","Gas",1,1,1,164.4,91],["Valle d'Aosta","Gas",2,0,0,1186.1,611],["Valle d'Aosta","Gas",2,0,1,1739.1,986],["Valle d'Aosta","Gas",2,1,0,95.3,45],["Valle d'Aosta","Gas",2,1,1,134.5,73],["Valle d'Aosta","Gas",3,0,0,1566.9,725],["Valle d'Aosta","Gas",3,0,1,2628.9,1307],["Valle d'Aosta","Gas",3,1,0,136.1,59],["Valle d'Aosta","Gas",3,1,1,179.5,89],["Veneto","Ben",1,0,0,29455.1,16527],["Veneto","Ben",1,0,1,52298.0,32076],["Veneto","Ben",1,1,0,1407.9,695],["Veneto","Ben",1,1,1,1316.5,757],["Veneto","Ben",2,0,0,26736.0,14911],["Veneto","Ben",2,0,1,47560.7,28910],["Veneto","Ben",2,1,0,1290.7,631],["Veneto","Ben",2,1,1,1212.3,687],["Veneto","Ben",3,0,0,34861.8,18516],["Veneto","Ben",3,0,1,62815.1,35755],["Veneto","Ben",3,1,0,1544.8,727],["Veneto","Ben",3,1,1,1470.6,790],["Veneto","GPL",1,0,0,5568.0,8221],["Veneto","GPL",1,0,1,184.9,276],["Veneto","GPL",1,1,0,520.4,610],["Veneto","GPL",2,0,0,4955.1,7305],["Veneto","GPL",2,0,1,171.1,255],["Veneto","GPL",2,1,0,454.1,529],["Veneto","GPL",3,0,0,6342.2,9327],["Veneto","GPL",3,0,1,218.1,322],["Veneto","GPL",3,1,0,494.8,580],["Veneto","Gas",1,0,0,29683.5,16383],["Veneto","Gas",1,0,1,52205.5,31377],["Veneto","Gas",1,1,0,1435.0,694],["Veneto","Gas",1,1,1,1348.9,756],["Veneto","Gas",2,0,0,27412.7,14866],["Veneto","Gas",2,0,1,48228.3,28437],["Veneto","Gas",2,1,0,1320.4,631],["Veneto","Gas",2,1,1,1252.9,687],["Veneto","Gas",3,0,0,38805.5,18434],["Veneto","Gas",3,0,1,69608.7,35137],["Veneto","Gas",3,1,0,1705.0,733],["Veneto","Gas",3,1,1,1634.0,792]],"ban":[["Agip Eni","Ben",1,0,0,169143.8,90871],["Agip Eni","Ben",1,0,1,177814.2,107877],["Agip Eni","Ben",1,1,0,5232.6,2657],["Agip Eni","Ben",1,1,1,4749.6,2732],["Agip Eni","Ben",2,0,0,153759.4,81810],["Agip Eni","Ben",2,0,1,162164.6,97190],["Agip Eni","Ben",2,1,0,4863.6,2451],["Agip Eni","Ben",2,1,1,4414.7,2519],["Agip Eni","Ben",3,0,0,164305.2,84047],["Agip Eni","Ben",3,0,1,174451.0,99851],["Agip Eni","Ben",3,1,0,5313.7,2617],["Agip Eni","Ben",3,1,1,4912.8,2705],["Agip Eni","GPL",1,0,0,12245.8,17957],["Agip Eni","GPL",1,0,1,254.7,353],["Agip Eni","GPL",1,1,0,1560.8,1913],["Agip Eni","GPL",2,0,0,10826.4,15856],["Agip Eni","GPL",2,0,1,194.5,279],["Agip Eni","GPL",2,1,0,1432.0,1752],["Agip Eni","GPL",3,0,0,11709.2,17062],["Agip Eni","GPL",3,0,1,208.3,302],["Agip Eni","GPL",3,1,0,1542.9,1892],["Agip Eni","Gas",1,0,0,171411.1,90243],["Agip Eni","Gas",1,0,1,181405.6,107303],["Agip Eni","Gas",1,1,0,5393.5,2687],["Agip Eni","Gas",1,1,1,4869.7,2743],["Agip Eni","Gas",2,0,0,157515.5,81480],["Agip Eni","Gas",2,0,1,167108.6,96929],["Agip Eni","Gas",2,1,0,5034.4,2473],["Agip Eni","Gas",2,1,1,4558.0,2524],["Agip Eni","Gas",3,0,0,179968.2,83694],["Agip Eni","Gas",3,0,1,193292.6,99531],["Agip Eni","Gas",3,1,0,5894.2,2649],["Agip Eni","Gas",3,1,1,5467.9,2720],["Api-Ip","Ben",1,0,0,49570.2,27265],["Api-Ip","Ben",1,0,1,90815.9,55373],["Api-Ip","Ben",1,1,0,1920.1,917],["Api-Ip","Ben",1,1,1,2661.2,1536],["Api-Ip","Ben",2,0,0,45460.4,24823],["Api-Ip","Ben",2,0,1,84241.0,50820],["Api-Ip","Ben",2,1,0,1766.8,833],["Api-Ip","Ben",2,1,1,2490.7,1420],["Api-Ip","Ben",3,0,0,67003.9,34176],["Api-Ip","Ben",3,0,1,114093.6,63651],["Api-Ip","Ben",3,1,0,2433.7,1098],["Api-Ip","Ben",3,1,1,3299.6,1786],["Api-Ip","GPL",1,0,0,5972.7,8736],["Api-Ip","GPL",1,0,1,166.3,240],["Api-Ip","GPL",1,1,0,871.5,1014],["Api-Ip","GPL",2,0,0,5382.7,7896],["Api-Ip","GPL",2,0,1,126.9,186],["Api-Ip","GPL",2,1,0,796.4,934],["Api-Ip","GPL",3,0,0,6747.3,9932],["Api-Ip","GPL",3,0,1,175.0,256],["Api-Ip","GPL",3,1,0,944.9,1134],["Api-Ip","Gas",1,0,0,50456.7,27282],["Api-Ip","Gas",1,0,1,92607.6,55303],["Api-Ip","Gas",1,1,0,1954.7,916],["Api-Ip","Gas",1,1,1,2727.4,1535],["Api-Ip","Gas",2,0,0,46624.6,24824],["Api-Ip","Gas",2,0,1,86642.4,50775],["Api-Ip","Gas",2,1,0,1814.9,839],["Api-Ip","Gas",2,1,1,2559.3,1423],["Api-Ip","Gas",3,0,0,74808.6,34225],["Api-Ip","Gas",3,0,1,128708.7,63599],["Api-Ip","Gas",3,1,0,2671.9,1102],["Api-Ip","Gas",3,1,1,3681.8,1787],["Energas","Ben",1,0,0,5813.0,3377],["Energas","Ben",1,0,1,6348.4,3900],["Energas","Ben",2,0,0,5216.3,3011],["Energas","Ben",2,0,1,5820.1,3547],["Energas","Ben",3,0,0,5970.8,3201],["Energas","Ben",3,0,1,6836.7,3858],["Energas","GPL",1,0,0,1851.0,2734],["Energas","GPL",1,0,1,25.8,35],["Energas","GPL",2,0,0,1677.2,2476],["Energas","GPL",2,0,1,23.6,32],["Energas","GPL",3,0,0,1820.8,2640],["Energas","GPL",3,0,1,26.9,35],["Energas","Gas",1,0,0,5794.6,3315],["Energas","Gas",1,0,1,6462.0,3900],["Energas","Gas",2,0,0,5240.1,2955],["Energas","Gas",2,0,1,5960.3,3547],["Energas","Gas",3,0,0,6573.0,3146],["Energas","Gas",3,0,1,7710.7,3859],["Esso","Ben",1,0,0,37819.3,21064],["Esso","Ben",1,0,1,46833.1,28663],["Esso","Ben",1,1,0,1340.5,640],["Esso","Ben",1,1,1,1249.9,714],["Esso","Ben",2,0,0,33753.5,18609],["Esso","Ben",2,0,1,42054.4,25446],["Esso","Ben",2,1,0,1231.0,585],["Esso","Ben",2,1,1,1157.0,654],["Esso","Ben",3,0,0,47245.1,24362],["Esso","Ben",3,0,1,57787.7,32477],["Esso","Ben",3,1,0,1738.7,798],["Esso","Ben",3,1,1,1702.5,909],["Esso","GPL",1,0,0,2439.2,3607],["Esso","GPL",1,0,1,60.0,85],["Esso","GPL",1,1,0,420.5,499],["Esso","GPL",2,0,0,2184.7,3212],["Esso","GPL",2,0,1,53.9,77],["Esso","GPL",2,1,0,392.7,463],["Esso","GPL",3,0,0,2756.9,4056],["Esso","GPL",3,0,1,67.3,97],["Esso","GPL",3,1,0,511.0,616],["Esso","Gas",1,0,0,38294.7,21011],["Esso","Gas",1,0,1,47442.0,28543],["Esso","Gas",1,1,0,1353.2,640],["Esso","Gas",1,1,1,1263.4,714],["Esso","Gas",2,0,0,34495.7,18544],["Esso","Gas",2,0,1,43091.9,25344],["Esso","Gas",2,1,0,1241.5,580],["Esso","Gas",2,1,1,1175.0,650],["Esso","Gas",3,0,0,52796.2,24308],["Esso","Gas",3,0,1,65119.8,32372],["Esso","Gas",3,1,0,1896.9,795],["Esso","Gas",3,1,1,1886.4,905],["Europam","Ben",1,0,0,889.1,538],["Europam","Ben",1,0,1,2238.7,1379],["Europam","Ben",1,1,0,9.2,5],["Europam","Ben",1,1,1,8.5,5],["Europam","Ben",2,0,0,872.2,524],["Europam","Ben",2,0,1,2154.9,1318],["Europam","Ben",2,1,0,11.1,6],["Europam","Ben",2,1,1,10.2,6],["Europam","Ben",3,0,0,1542.0,866],["Europam","Ben",3,0,1,4772.1,2709],["Europam","Ben",3,1,0,19.3,10],["Europam","Ben",3,1,1,17.9,10],["Europam","GPL",1,0,0,54.4,77],["Europam","GPL",2,0,0,53.2,76],["Europam","GPL",3,0,0,106.7,154],["Europam","Gas",1,0,0,907.4,538],["Europam","Gas",1,0,1,2288.2,1379],["Europam","Gas",1,1,0,9.3,5],["Europam","Gas",1,1,1,8.6,5],["Europam","Gas",2,0,0,896.9,524],["Europam","Gas",2,0,1,2226.4,1318],["Europam","Gas",2,1,0,11.4,6],["Europam","Gas",2,1,1,10.6,6],["Europam","Gas",3,0,0,1731.0,868],["Europam","Gas",3,0,1,5367.7,2711],["Europam","Gas",3,1,0,21.6,10],["Europam","Gas",3,1,1,18.1,9],["Giap","Ben",1,0,0,5650.8,3273],["Giap","Ben",1,0,1,5412.3,3248],["Giap","Ben",2,0,0,4765.4,2765],["Giap","Ben",2,0,1,4592.6,2760],["Giap","Ben",3,0,0,5356.3,2873],["Giap","Ben",3,0,1,5206.3,2860],["Giap","GPL",1,0,0,66.5,89],["Giap","GPL",2,0,0,57.4,77],["Giap","GPL",3,0,0,57.6,80],["Giap","Gas",1,0,0,5690.7,3253],["Giap","Gas",1,0,1,5434.1,3228],["Giap","Gas",2,0,0,4848.7,2746],["Giap","Gas",2,0,1,4660.8,2741],["Giap","Gas",3,0,0,6037.2,2836],["Giap","Gas",3,0,1,5929.0,2840],["KEROPETROL","Ben",1,0,0,4976.1,2946],["KEROPETROL","Ben",1,0,1,4992.3,3037],["KEROPETROL","Ben",2,0,0,4392.1,2587],["KEROPETROL","Ben",2,0,1,4390.3,2655],["KEROPETROL","Ben",3,0,0,3964.6,2163],["KEROPETROL","Ben",3,0,1,4011.0,2249],["KEROPETROL","GPL",1,0,0,724.5,1075],["KEROPETROL","GPL",1,0,1,5.9,9],["KEROPETROL","GPL",2,0,0,634.3,934],["KEROPETROL","GPL",2,0,1,2.6,4],["KEROPETROL","GPL",3,0,0,528.4,779],["KEROPETROL","GPL",3,0,1,7.9,12],["KEROPETROL","Gas",1,0,0,5058.5,2946],["KEROPETROL","Gas",1,0,1,5077.0,3037],["KEROPETROL","Gas",2,0,0,4541.3,2587],["KEROPETROL","Gas",2,0,1,4544.0,2655],["KEROPETROL","Gas",3,0,0,4431.8,2163],["KEROPETROL","Gas",3,0,1,4496.2,2249],["Pompe Bianche","Ben",1,0,0,34912.9,20653],["Pompe Bianche","Ben",1,0,1,53551.8,32796],["Pompe Bianche","Ben",1,1,0,68.8,31],["Pompe Bianche","Ben",1,1,1,108.5,62],["Pompe Bianche","Ben",2,0,0,31412.7,18558],["Pompe Bianche","Ben",2,0,1,48676.8,29762],["Pompe Bianche","Ben",2,1,0,62.1,28],["Pompe Bianche","Ben",2,1,1,97.2,56],["Pompe Bianche","Ben",3,0,0,52119.4,28653],["Pompe Bianche","Ben",3,0,1,74191.8,42128],["Pompe Bianche","Ben",3,1,0,67.6,30],["Pompe Bianche","Ben",3,1,1,110.7,61],["Pompe Bianche","GPL",1,0,0,7147.6,10674],["Pompe Bianche","GPL",1,0,1,292.4,433],["Pompe Bianche","GPL",2,0,0,6428.9,9592],["Pompe Bianche","GPL",2,0,1,235.4,346],["Pompe Bianche","GPL",3,0,0,9335.8,13846],["Pompe Bianche","GPL",3,0,1,396.1,577],["Pompe Bianche","Gas",1,0,0,34934.0,20511],["Pompe Bianche","Gas",1,0,1,53476.8,32527],["Pompe Bianche","Gas",1,1,0,69.1,31],["Pompe Bianche","Gas",1,1,1,108.6,62],["Pompe Bianche","Gas",2,0,0,31898.1,18414],["Pompe Bianche","Gas",2,0,1,49411.5,29532],["Pompe Bianche","Gas",2,1,0,62.4,28],["Pompe Bianche","Gas",2,1,1,100.3,56],["Pompe Bianche","Gas",3,0,0,58003.0,28569],["Pompe Bianche","Gas",3,0,1,82405.9,41917],["Pompe Bianche","Gas",3,1,0,72.6,30],["Pompe Bianche","Gas",3,1,1,121.3,61],["Q8","Ben",1,0,0,22903.9,12738],["Q8","Ben",1,0,1,51184.9,31455],["Q8","Ben",1,1,0,2056.9,1053],["Q8","Ben",1,1,1,1950.6,1143],["Q8","Ben",2,0,0,20799.4,11493],["Q8","Ben",2,0,1,45589.0,27606],["Q8","Ben",2,1,0,1890.6,955],["Q8","Ben",2,1,1,1794.7,1035],["Q8","Ben",3,0,0,30452.7,15810],["Q8","Ben",3,0,1,72093.6,40625],["Q8","Ben",3,1,0,2715.7,1300],["Q8","Ben",3,1,1,2619.7,1419],["Q8","GPL",1,0,0,3901.6,5728],["Q8","GPL",1,0,1,109.6,156],["Q8","GPL",1,1,0,648.1,810],["Q8","GPL",1,1,1,22.4,26],["Q8","GPL",2,0,0,3459.9,5074],["Q8","GPL",2,0,1,81.5,116],["Q8","GPL",2,1,0,575.8,713],["Q8","GPL",2,1,1,19.4,22],["Q8","GPL",3,0,0,4664.5,6898],["Q8","GPL",3,0,1,104.7,150],["Q8","GPL",3,1,0,769.6,981],["Q8","GPL",3,1,1,28.8,35],["Q8","Gas",1,0,0,23191.0,12688],["Q8","Gas",1,0,1,52379.7,31423],["Q8","Gas",1,1,0,2107.6,1051],["Q8","Gas",1,1,1,2002.6,1142],["Q8","Gas",2,0,0,21350.2,11493],["Q8","Gas",2,0,1,47021.7,27608],["Q8","Gas",2,1,0,1940.8,953],["Q8","Gas",2,1,1,1836.5,1027],["Q8","Gas",3,0,0,34286.6,15906],["Q8","Gas",3,0,1,81645.3,40647],["Q8","Gas",3,1,0,2991.6,1293],["Q8","Gas",3,1,1,2921.3,1413],["Retitalia","Ben",1,0,0,1396.0,825],["Retitalia","Ben",1,0,1,4293.2,2644],["Retitalia","Ben",2,0,0,1391.6,819],["Retitalia","Ben",2,0,1,3994.3,2448],["Retitalia","Ben",3,0,0,2177.3,1192],["Retitalia","Ben",3,0,1,5224.5,2960],["Retitalia","GPL",1,0,0,183.2,269],["Retitalia","GPL",1,0,1,20.8,28],["Retitalia","GPL",2,0,0,172.3,254],["Retitalia","GPL",2,0,1,20.2,27],["Retitalia","GPL",3,0,0,260.1,381],["Retitalia","GPL",3,0,1,31.9,42],["Retitalia","Gas",1,0,0,1414.2,820],["Retitalia","Gas",1,0,1,4373.3,2639],["Retitalia","Gas",2,0,0,1431.4,813],["Retitalia","Gas",2,0,1,4091.2,2420],["Retitalia","Gas",3,0,0,2432.5,1180],["Retitalia","Gas",3,0,1,5900.9,2946],["Shell","Ben",1,0,0,5054.1,2825],["Shell","Ben",1,0,1,5400.4,3333],["Shell","Ben",2,0,0,4455.4,2453],["Shell","Ben",2,0,1,4776.9,2896],["Shell","Ben",3,0,0,5541.3,2871],["Shell","Ben",3,0,1,6082.7,3454],["Shell","GPL",1,0,0,1054.7,1547],["Shell","GPL",2,0,0,890.6,1309],["Shell","GPL",3,0,0,1037.6,1555],["Shell","Gas",1,0,0,5104.6,2775],["Shell","Gas",1,0,1,5366.8,3215],["Shell","Gas",2,0,0,4509.6,2407],["Shell","Gas",2,0,1,4756.2,2790],["Shell","Gas",3,0,0,6211.2,2856],["Shell","Gas",3,0,1,6799.6,3389],["Tamoil","Ben",1,0,0,26666.9,15800],["Tamoil","Ben",1,0,1,60597.9,37390],["Tamoil","Ben",1,1,0,1775.9,880],["Tamoil","Ben",1,1,1,1521.2,881],["Tamoil","Ben",2,0,0,24114.2,14137],["Tamoil","Ben",2,0,1,55349.0,33694],["Tamoil","Ben",2,1,0,1675.7,828],["Tamoil","Ben",2,1,1,1454.9,830],["Tamoil","Ben",3,0,0,28763.3,15696],["Tamoil","Ben",3,0,1,65820.8,37258],["Tamoil","Ben",3,1,0,2177.3,1024],["Tamoil","Ben",3,1,1,1945.0,1030],["Tamoil","GPL",1,0,0,2880.1,4269],["Tamoil","GPL",1,0,1,26.6,42],["Tamoil","GPL",1,1,0,422.1,486],["Tamoil","GPL",2,0,0,2575.8,3809],["Tamoil","GPL",2,0,1,32.2,50],["Tamoil","GPL",2,1,0,382.4,439],["Tamoil","GPL",3,0,0,2786.7,4158],["Tamoil","GPL",3,0,1,32.8,52],["Tamoil","GPL",3,1,0,454.0,528],["Tamoil","Gas",1,0,0,26675.0,15517],["Tamoil","Gas",1,0,1,60426.6,36468],["Tamoil","Gas",1,1,0,1811.5,880],["Tamoil","Gas",1,1,1,1554.2,881],["Tamoil","Gas",2,0,0,24305.2,13888],["Tamoil","Gas",2,0,1,55432.5,32874],["Tamoil","Gas",2,1,0,1689.9,820],["Tamoil","Gas",2,1,1,1471.0,819],["Tamoil","Gas",3,0,0,31785.3,15446],["Tamoil","Gas",3,0,1,72697.6,36412],["Tamoil","Gas",3,1,0,2393.6,1029],["Tamoil","Gas",3,1,1,2157.6,1033]],"nBan":{"Agip Eni":4409,"Api-Ip":4107,"Pompe Bianche":3649,"Q8":2898,"Esso":2284,"Tamoil":1573,"Europam":226,"Retitalia":202,"Energas":164,"Shell":161,"Giap":146,"KEROPETROL":145},"nReg":{"Lombardia":3067,"Lazio":2353,"Campania":2100,"Sicilia":1971,"Veneto":1969,"Emilia-Romagna":1830,"Piemonte":1825,"Toscana":1629,"Puglia":1553,"Calabria":798,"Marche":771,"Sardegna":669,"Abruzzo":663,"Liguria":537,"Friuli Venezia Giulia":513,"Umbria":478,"Trentino-Alto Adige":387,"Basilicata":263,"Molise":168,"Valle d'Aosta":85}};
+const $=i=>document.getElementById(i),e2=(x,n=2)=>x.toLocaleString('it-IT',{minimumFractionDigits:n,maximumFractionDigits:n});
+const sg=(x,n=2)=>(x>0?'+':x<0?'−':'')+e2(Math.abs(x),n);
+const dt=(s,o={day:'numeric',month:'long',year:'numeric'})=>new Date(s+'T12:00').toLocaleDateString('it-IT',o);
+const EV=[['2020-03-09','Lockdown Covid'],['2022-02-24','Invasione Ucraina'],['2023-01-01','Fine sconto accise'],['2026-02-28','Attacco Iran, Hormuz']];
+const tip=$('tip');function show(ev,h){tip.innerHTML=h;tip.style.display='block';const w=tip.offsetWidth;tip.style.left=Math.max(6,Math.min(innerWidth-w-8,ev.clientX+14))+'px';tip.style.top=(ev.clientY-46)+'px'}
+const hide=()=>tip.style.display='none';
+function bind(svg){svg.querySelectorAll('[data-t]').forEach(n=>{n.onpointermove=e=>show(e,n.dataset.t);n.onpointerleave=hide})}
+const H=()=>D.hist[$('fuel').value],F=()=>$('fuel').value,low=()=>F()=='GPL'?'GPL':F().toLowerCase(),art=()=>F()=='Benzina'?'la benzina':'il '+low();
+function kpi(){const h=H(),p=h.prezzo,n=p.length-1,b=h.d.indexOf('2026-02-23'),mi=Math.min(...p),ma=Math.max(...p);
+$('kpi').innerHTML=[['Prezzo al 27 aprile 2026',e2(p[n])+' €',''],['Dal 23 febbraio 2026',sg(p[n]-p[b])+' €',sg((p[n]/p[b]-1)*100,1)+'%'],['Minimo dal 2018',e2(mi)+' €',dt(h.d[p.indexOf(mi)],{month:'long',year:'numeric'})],['Massimo dal 2018',e2(ma)+' €',[...new Set([p.indexOf(ma),p.lastIndexOf(ma)].map(i=>dt(h.d[i],{month:'long',year:'numeric'})))].join(' e ')]].map(k=>`<div><span>${k[0]}</span><b>${k[1]}</b><span>${k[2]||'al litro'}</span></div>`).join('')}
+function line(){const h=H(),k=+$('per').value,s=k?h.d.length-k:0,d=h.d.slice(s),p=h.prezzo.slice(s),X=d.map(x=>+new Date(x)),L=52,R=930,T=46,B=340;
+let st=F()=='GPL'?.1:.2;const lo=Math.floor((Math.min(...p)-.001)/st)*st,hi=Math.ceil((Math.max(...p)+.001)/st)*st,x=v=>L+(v-X[0])/(X.at(-1)-X[0])*(R-L),y=v=>B-(v-lo)/(hi-lo)*(B-T);
+$('t1').textContent='Andamento del prezzo: '+low();let o='';
+for(let v=lo;v<hi+.001;v+=st)o+=`<line x1="${L}" x2="${R}" y1="${y(v)}" y2="${y(v)}" stroke="#e2e4e7"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${e2(v)}</text>`;
+if(k!=26){for(let a=2018;a<2027;a++){const v=+new Date(a+'-01-01');if(v>=X[0])o+=`<text x="${x(v)}" y="${B+22}">${a}</text>`}}else{let l='';d.forEach((q,i)=>{const m=q.slice(0,7);if(m!=l){l=m;o+=`<text x="${x(X[i])}" y="${B+22}">${dt(q,{month:'short',year:'2-digit'})}</text>`}})}
+EV.forEach((q,i)=>{const v=+new Date(q[0]);if(v>X[0]&&v<=X.at(-1)){const r=x(v)>780,u=q[0]=='2023-01-01';o+=`<line x1="${x(v)}" x2="${x(v)}" y1="${u?36:18}" y2="${B}" stroke="#8a9099" stroke-dasharray="3 3"/><text x="${x(v)+(r?-6:6)}" y="${u?42:24}" text-anchor="${r?'end':'start'}">${q[1]}</text>`}});
+o+=`<path fill="none" stroke="var(--b)" stroke-width="2" stroke-linejoin="round" d="M${p.map((v,i)=>x(X[i]).toFixed(1)+' '+y(v).toFixed(1)).join('L')}"/><circle cx="${x(X.at(-1))}" cy="${y(p.at(-1))}" r="4.5" fill="var(--b)" stroke="#fff" stroke-width="2"/><text class="v" x="${R+10}" y="${y(p.at(-1))+5}">${e2(p.at(-1))} €</text><g id="ch" style="display:none"><line y1="${T}" y2="${B}" stroke="#191919"/><circle r="4.5" fill="var(--b)" stroke="#fff" stroke-width="2"/></g><rect id="hit" x="${L}" y="${T}" width="${R-L}" height="${B-T}" fill="transparent"/>`;
+const g=$('line');g.innerHTML=o;g.setAttribute('aria-label',`Prezzo settimanale: ${low()}`);const c=$('ch');$('hit').onpointermove=ev=>{const b=$('hit').getBoundingClientRect(),t=X[0]+(ev.clientX-b.left)/b.width*(X.at(-1)-X[0]);let i=0;X.forEach((v,j)=>{if(Math.abs(v-t)<Math.abs(X[i]-t))i=j});c.style.display='';c.children[0].setAttribute('x1',x(X[i]));c.children[0].setAttribute('x2',x(X[i]));c.children[1].setAttribute('cx',x(X[i]));c.children[1].setAttribute('cy',y(p[i]));show(ev,`${dt(d[i])}<br><b>${e2(p[i])} €/l</b>`)};$('hit').onpointerleave=()=>{c.style.display='none';hide()}}
+function wf(){const h=H(),a=h.d.indexOf('2026-02-23'),z=h.d.indexOf($('end').value),r=x=>Math.round(x*100)/100,dl=k=>r(h[k][z]-h[k][a]),q=[['Prezzo 23 feb',h.prezzo[a],1],['Prezzo industriale',dl('netto')],['Accise',dl('acc')],['IVA',dl('iva')]],res=r(h.prezzo[z]-h.prezzo[a]-dl('netto')-dl('acc')-dl('iva'));
+if(res)q.push(['Arrotondamento',res]);q.push(['Prezzo '+dt($('end').value,{day:'numeric',month:'short'}),h.prezzo[z],1]);
+const tot=r(h.prezzo[z]-h.prezzo[a]);$('t2').textContent=`${F()}: ${sg(tot*100,0)} centesimi, di cui ${sg(dl('netto')*100,0)} dal prezzo industriale e ${sg(dl('acc')*100,0)} dalle accise`;
+let run=0,mx=0,seg=q.map(s=>{let f,t;if(s[2]){f=0;t=s[1];run=t}else{f=run;run=r(run+s[1]);t=run}mx=Math.max(mx,f,t);return[f,t]});const B=280,T=34,y=v=>B-v/mx*(B-T),W=1000/q.length,bw=Math.min(110,W-40);let o=`<line x1="0" x2="1000" y1="${B}" y2="${B}" stroke="#8a9099"/>`;
+q.forEach((s,i)=>{const[f,t]=seg[i],x=i*W+(W-bw)/2,yy=y(Math.max(f,t)),hh=Math.max(2,Math.abs(y(f)-y(t))),c=s[2]?'var(--n)':s[1]>=0?'var(--o)':'var(--b)',tx=s[2]?e2(s[1])+' €':sg(s[1])+' €';o+=`<rect x="${x}" y="${yy}" width="${bw}" height="${hh}" rx="3" fill="${c}" data-t="${s[0]}<br><b>${tx}</b>"/><text class="v" style="font-size:16px" x="${x+bw/2}" y="${yy-9}" text-anchor="middle">${tx}</text><text style="font-size:14px" x="${x+bw/2}" y="${B+24}" text-anchor="middle">${s[0]}</text>`;if(i<q.length-1)o+=`<line x1="${x+bw}" x2="${x+W}" y1="${y(t)}" y2="${y(t)}" stroke="#b9bec5"/>`});
+$('wf').innerHTML=o;$('wf').setAttribute('aria-label',$('t2').textContent);bind($('wf'));$('wfn').textContent='Arancione: aumenta il prezzo. Azzurro: lo riduce.'+(res?' L\'arrotondamento dipende dai dati della fonte, pubblicati al centesimo.':'')}
+function agg(rows,self){const f=F().slice(0,3),m=+$('mon').value,t=$('tipo').value,o={};let S=0,N=0;rows.forEach(r=>{if(r[1]==f&&r[2]==m&&(t=='a'||r[3]==+t)&&r[4]==self){const k=o[r[0]]||(o[r[0]]=[0,0]);k[0]+=r[5];k[1]+=r[6];S+=r[5];N+=r[6]}});const z={};for(const k in o)if(o[k][1]>=30)z[k]=o[k][0]/o[k][1];return{z,avg:N?S/N:null,N}}
+function reg(){const g=agg(D.reg,+$('self').value),a=Object.entries(g.z).map(([k,v])=>[k,v,(v-g.avg)*100]).sort((p,q)=>q[1]-p[1]),s=$('reg');
+if(!a.length){$('t3').textContent='Confronto tra regioni';s.setAttribute('viewBox','0 0 1000 60');s.innerHTML='<text x="0" y="34" style="font-size:16px">Dati insufficienti con questi filtri: prova Servito o un\'altra rete.</text>';$('regn').textContent='';return}
+$('t3').textContent=a.length>1?`${a[0][0]} la più cara, ${a.at(-1)[0]} la più economica`:'Confronto tra regioni';const rh=27,hh=a.length*rh+10,C=590,m=Math.max(...a.map(q=>Math.abs(q[2])),.5),k=v=>v/m*270;s.setAttribute('viewBox',`0 0 1000 ${hh}`);let o='';
+a.forEach((q,i)=>{const y=i*rh+4,w=Math.max(1,Math.abs(k(q[2]))),pos=q[2]>=0;o+=`<g data-t="${q[0]}<br><b>${e2(q[1],3)} €/l</b><br>${sg(q[2],1)} cent. dalla media"><rect x="0" y="${y-3}" width="1000" height="${rh-1}" fill="transparent"/><text x="0" y="${y+14}" style="font-size:14px;fill:#191919">${q[0]}</text><text x="250" y="${y+14}" text-anchor="end">${e2(q[1],3)} €</text><rect x="${pos?C:C-w}" y="${y}" width="${w}" height="18" rx="3" fill="${pos?'var(--o)':'var(--b)'}"/><text class="v" x="${pos?C+w+7:C-w-7}" y="${y+14}" text-anchor="${pos?'start':'end'}">${sg(q[2],1)}</text></g>`});
+o+=`<line x1="${C}" x2="${C}" y1="0" y2="${hh}" stroke="#8a9099"/>`;s.innerHTML=o;s.setAttribute('aria-label',$('t3').textContent);bind(s);$('regn').textContent=`Media nazionale: ${e2(g.avg,3)} €/litro, su ${g.N.toLocaleString('it-IT')} comunicazioni di prezzo. Regioni con meno di 30 comunicazioni escluse.`}
+function ban(){const s=agg(D.ban,1).z,v=agg(D.ban,0).z,n=x=>x==null?'n.d.':e2(x,3);$('ban').innerHTML='<thead><tr><th>Bandiera</th><th>Impianti in anagrafica</th><th>Self</th><th>Servito</th><th>Servito − self</th></tr></thead><tbody>'+Object.entries(D.nBan).map(([b,c])=>`<tr><td>${b}</td><td>${c.toLocaleString('it-IT',{useGrouping:'always'})}</td><td>${n(s[b])}</td><td>${n(v[b])}</td><td>${s[b]&&v[b]?sg(v[b]-s[b],3):'n.d.'}</td></tr>`).join('')+'</tbody>'}
+$('end').innerHTML=D.hist.Gasolio.d.filter(x=>x>'2026-02-23').reverse().map(x=>`<option value="${x}"${x=='2026-04-13'?' selected':''}>${dt(x)}</option>`).join('');
+const all=()=>{kpi();line();wf();reg();ban()};$('fuel').onchange=()=>{if(F()=='GPL')$('self').value='0';else $('self').value='1';all()};$('per').onchange=line;$('end').onchange=wf;$('mon').onchange=$('tipo').onchange=()=>{reg();ban()};$('self').onchange=reg;all();
+</script></body></html>
